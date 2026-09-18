@@ -3,7 +3,6 @@ package user
 import (
 	"encoding/base64"
 	"fmt"
-	"github.com/mmtaee/ocserv-dashboard/common/models"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/mmtaee/ocserv-dashboard/common/models"
 )
 
 const (
@@ -160,29 +161,31 @@ func (u *OcservUser) SuspendCertificate(username string) error {
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
-	activeDir := filepath.Join(certUsersDir, username)
-	if !fileExists(filepath.Join(activeDir, username+".cer")) {
-		return nil
-	}
+	return withCertificatePKILock(func() error {
+		activeDir := filepath.Join(certUsersDir, username)
+		if !fileExists(filepath.Join(activeDir, username+".cer")) {
+			return nil
+		}
 
-	if err := ensureCertificatePKI(); err != nil {
-		return err
-	}
+		if err := ensureCertificatePKIUnlocked(); err != nil {
+			return err
+		}
 
-	targetDir := filepath.Join(
-		certDisabledDir,
-		fmt.Sprintf("%s-susp-%s", username, time.Now().Format("20060102-150405")),
-	)
+		targetDir := filepath.Join(
+			certDisabledDir,
+			fmt.Sprintf("%s-susp-%s", username, time.Now().Format("20060102-150405")),
+		)
 
-	if err := os.MkdirAll(certDisabledDir, 0700); err != nil {
-		return err
-	}
+		if err := os.MkdirAll(certDisabledDir, 0700); err != nil {
+			return err
+		}
 
-	if err := os.Rename(activeDir, targetDir); err != nil {
-		return err
-	}
+		if err := os.Rename(activeDir, targetDir); err != nil {
+			return err
+		}
 
-	return rebuildCertificateCRL()
+		return rebuildCertificateCRL()
+	})
 }
 
 func (u *OcservUser) UnsuspendCertificate(username string) error {
@@ -190,25 +193,31 @@ func (u *OcservUser) UnsuspendCertificate(username string) error {
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
-	activeDir := filepath.Join(certUsersDir, username)
-	if fileExists(filepath.Join(activeDir, username+".cer")) {
-		return nil
-	}
+	return withCertificatePKILock(func() error {
+		activeDir := filepath.Join(certUsersDir, username)
+		if fileExists(filepath.Join(activeDir, username+".cer")) {
+			return nil
+		}
 
-	suspendedDir := latestSuspendedCertificateDir(username)
-	if suspendedDir == "" {
-		return nil
-	}
+		suspendedDir := latestSuspendedCertificateDir(username)
+		if suspendedDir == "" {
+			return nil
+		}
 
-	if err := os.MkdirAll(certUsersDir, 0700); err != nil {
-		return err
-	}
+		if err := ensureCertificatePKIUnlocked(); err != nil {
+			return err
+		}
 
-	if err := os.Rename(suspendedDir, activeDir); err != nil {
-		return err
-	}
+		if err := os.MkdirAll(certUsersDir, 0700); err != nil {
+			return err
+		}
 
-	return rebuildCertificateCRL()
+		if err := os.Rename(suspendedDir, activeDir); err != nil {
+			return err
+		}
+
+		return rebuildCertificateCRL()
+	})
 }
 
 func (u *OcservUser) RevokeCertificate(username string) error {
@@ -216,42 +225,44 @@ func (u *OcservUser) RevokeCertificate(username string) error {
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
-	if err := ensureCertificatePKI(); err != nil {
-		return err
-	}
-
-	changed := false
-
-	activeDir := filepath.Join(certUsersDir, username)
-	activeCert := filepath.Join(activeDir, username+".cer")
-	if fileExists(activeCert) {
-		if err := appendCertificateToFile(activeCert, certRevokedPath); err != nil {
+	return withCertificatePKILock(func() error {
+		if err := ensureCertificatePKIUnlocked(); err != nil {
 			return err
 		}
-		if err := os.RemoveAll(activeDir); err != nil {
-			return err
-		}
-		changed = true
-	}
 
-	for _, dir := range suspendedCertificateDirs(username) {
-		certPath := filepath.Join(dir, username+".cer")
-		if fileExists(certPath) {
-			if err := appendCertificateToFile(certPath, certRevokedPath); err != nil {
+		changed := false
+
+		activeDir := filepath.Join(certUsersDir, username)
+		activeCert := filepath.Join(activeDir, username+".cer")
+		if fileExists(activeCert) {
+			if err := appendCertificateToFile(activeCert, certRevokedPath); err != nil {
 				return err
 			}
-			if err := os.RemoveAll(dir); err != nil {
+			if err := os.RemoveAll(activeDir); err != nil {
 				return err
 			}
 			changed = true
 		}
-	}
 
-	if changed {
-		return rebuildCertificateCRL()
-	}
+		for _, dir := range suspendedCertificateDirs(username) {
+			certPath := filepath.Join(dir, username+".cer")
+			if fileExists(certPath) {
+				if err := appendCertificateToFile(certPath, certRevokedPath); err != nil {
+					return err
+				}
+				if err := os.RemoveAll(dir); err != nil {
+					return err
+				}
+				changed = true
+			}
+		}
 
-	return nil
+		if changed {
+			return rebuildCertificateCRL()
+		}
+
+		return nil
+	})
 }
 
 func (u *OcservUser) CertificateBackup(username string) (*models.OcservUserCertificateBackup, error) {
@@ -302,48 +313,54 @@ func (u *OcservUser) RestoreCertificateBackup(username string, cert *models.Ocse
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
-	if err := ensureCertificatePKI(); err != nil {
-		return err
-	}
+	return withCertificatePKILock(func() error {
+		if err := ensureCertificatePKIUnlocked(); err != nil {
+			return err
+		}
 
-	_ = os.RemoveAll(filepath.Join(certUsersDir, username))
-	for _, dir := range suspendedCertificateDirs(username) {
-		_ = os.RemoveAll(dir)
-	}
+		_ = os.RemoveAll(filepath.Join(certUsersDir, username))
+		for _, dir := range suspendedCertificateDirs(username) {
+			_ = os.RemoveAll(dir)
+		}
 
-	targetDir := filepath.Join(certUsersDir, username)
-	if cert.Status == "suspended" {
-		targetDir = filepath.Join(
-			certDisabledDir,
-			fmt.Sprintf("%s-susp-%s", username, time.Now().Format("20060102-150405")),
-		)
-	}
+		targetDir := filepath.Join(certUsersDir, username)
+		if cert.Status == "suspended" {
+			targetDir = filepath.Join(
+				certDisabledDir,
+				fmt.Sprintf("%s-susp-%s", username, time.Now().Format("20060102-150405")),
+			)
+		}
 
-	if err := os.MkdirAll(targetDir, 0700); err != nil {
-		return err
-	}
+		if err := os.MkdirAll(targetDir, 0700); err != nil {
+			return err
+		}
 
-	if err := os.WriteFile(filepath.Join(targetDir, username+"-key.pem"), []byte(cert.KeyPEM), 0600); err != nil {
-		return err
-	}
+		if err := os.WriteFile(filepath.Join(targetDir, username+"-key.pem"), []byte(cert.KeyPEM), 0600); err != nil {
+			return err
+		}
 
-	if err := os.WriteFile(filepath.Join(targetDir, username+".cer"), []byte(cert.CertPEM), 0600); err != nil {
-		return err
-	}
+		if err := os.WriteFile(filepath.Join(targetDir, username+".cer"), []byte(cert.CertPEM), 0600); err != nil {
+			return err
+		}
 
-	p12, err := base64.StdEncoding.DecodeString(cert.P12Base64)
-	if err != nil {
-		return err
-	}
+		p12, err := base64.StdEncoding.DecodeString(cert.P12Base64)
+		if err != nil {
+			return err
+		}
 
-	if err := os.WriteFile(filepath.Join(targetDir, username+".p12"), p12, 0600); err != nil {
-		return err
-	}
+		if err := os.WriteFile(filepath.Join(targetDir, username+".p12"), p12, 0600); err != nil {
+			return err
+		}
 
-	return rebuildCertificateCRL()
+		return rebuildCertificateCRL()
+	})
 }
 
 func ensureCertificatePKI() error {
+	return withCertificatePKILock(ensureCertificatePKIUnlocked)
+}
+
+func ensureCertificatePKIUnlocked() error {
 	if err := ensureCertificateDirsAndFiles(); err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -158,6 +159,77 @@ func TestEnforceExpiredUserReturnsBothFailures(
 				"enforceExpiredUser() error = %q, want %q",
 				err,
 				message,
+			)
+		}
+	}
+}
+
+func TestEnforceMultipleExpiredUsersConcurrently(t *testing.T) {
+	usernames := []string{
+		"expired-1",
+		"expired-2",
+		"expired-3",
+		"expired-4",
+		"expired-5",
+	}
+
+	var mu sync.Mutex
+	lockCalls := make(map[string]int)
+	disconnectCalls := make(map[string]int)
+
+	service := &CornService{
+		lockUser: func(username string) (string, error) {
+			mu.Lock()
+			lockCalls[username]++
+			mu.Unlock()
+
+			return "", nil
+		},
+		disconnectUser: func(username string) (string, error) {
+			mu.Lock()
+			disconnectCalls[username]++
+			mu.Unlock()
+
+			return "", nil
+		},
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, len(usernames))
+
+	for _, username := range usernames {
+		wg.Add(1)
+
+		go func(username string) {
+			defer wg.Done()
+
+			errs <- service.enforceExpiredUser(username)
+		}(username)
+	}
+
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("enforceExpiredUser() error = %v", err)
+		}
+	}
+
+	for _, username := range usernames {
+		if lockCalls[username] != 1 {
+			t.Fatalf(
+				"lock calls for %s = %d, want 1",
+				username,
+				lockCalls[username],
+			)
+		}
+
+		if disconnectCalls[username] != 1 {
+			t.Fatalf(
+				"disconnect calls for %s = %d, want 1",
+				username,
+				disconnectCalls[username],
 			)
 		}
 	}

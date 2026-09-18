@@ -439,12 +439,15 @@ func (o *OcservUserRepository) Delete(ctx context.Context, uid string) (string, 
 		}
 		return nil
 	})
+	if err != nil {
+		return ocservUser.Username, err
+	}
 
 	go func() {
 		_, _ = o.commonOcservOcctlRepo.ReloadConfigs()
 	}()
 
-	return ocservUser.Username, err
+	return ocservUser.Username, nil
 }
 
 func (o *OcservUserRepository) UpdateUsersByDeleteGroup(ctx context.Context, groupName string) ([]models.OcservUser, error) {

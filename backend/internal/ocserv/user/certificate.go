@@ -252,38 +252,56 @@ func (u *OcservUser) revokeCertificateLocked(username string) error {
 		return err
 	}
 
-	changed := false
+	dirs := append(
+		[]string{filepath.Join(certUsersDir, username)},
+		suspendedCertificateDirs(username)...,
+	)
 
-	activeDir := filepath.Join(certUsersDir, username)
-	activeCert := filepath.Join(activeDir, username+".cer")
-	if fileExists(activeCert) {
-		if err := appendCertificateToFile(activeCert, certRevokedPath); err != nil {
-			return err
-		}
-		if err := os.RemoveAll(activeDir); err != nil {
-			return err
-		}
-		changed = true
-	}
+	return revokeCertificateFiles(
+		username,
+		dirs,
+		certRevokedPath,
+		rebuildCertificateCRL,
+	)
+}
 
-	for _, dir := range suspendedCertificateDirs(username) {
+func revokeCertificateFiles(
+	username string,
+	dirs []string,
+	revokedPath string,
+	rebuild func() error,
+) error {
+	for _, dir := range dirs {
 		certPath := filepath.Join(dir, username+".cer")
-		if fileExists(certPath) {
-			if err := appendCertificateToFile(certPath, certRevokedPath); err != nil {
-				return err
-			}
-			if err := os.RemoveAll(dir); err != nil {
-				return err
-			}
-			changed = true
+
+		if _, err := os.Stat(certPath); os.IsNotExist(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
+
+		if err := appendCertificateToFile(certPath, revokedPath); err != nil {
+			return err
+		}
+
+		if err := os.RemoveAll(dir); err != nil {
+			return err
 		}
 	}
 
-	if changed {
-		return rebuildCertificateCRL()
+	info, err := os.Stat(revokedPath)
+	if err != nil {
+		return err
 	}
 
-	return nil
+	if info.Size() == 0 {
+		return nil
+	}
+
+	// A previous attempt may have removed the certificate files before CRL
+	// generation failed. Rebuild from the persistent revocation list even
+	// when there are no remaining certificate directories.
+	return rebuild()
 }
 
 func (u *OcservUser) CertificateBackup(username string) (*models.OcservUserCertificateBackup, error) {

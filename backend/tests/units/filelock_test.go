@@ -1,4 +1,4 @@
-package user
+package units
 
 import (
 	"errors"
@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/filelock"
 )
 
 func TestWithFileLockSerializesConcurrentCallers(t *testing.T) {
@@ -17,7 +19,7 @@ func TestWithFileLockSerializesConcurrentCallers(t *testing.T) {
 	firstDone := make(chan error, 1)
 
 	go func() {
-		firstDone <- withFileLock(lockPath, func() error {
+		firstDone <- filelock.With(lockPath, func() error {
 			close(firstEntered)
 			<-releaseFirst
 			return nil
@@ -30,7 +32,7 @@ func TestWithFileLockSerializesConcurrentCallers(t *testing.T) {
 	secondDone := make(chan error, 1)
 
 	go func() {
-		secondDone <- withFileLock(lockPath, func() error {
+		secondDone <- filelock.With(lockPath, func() error {
 			close(secondEntered)
 			return nil
 		})
@@ -63,7 +65,7 @@ func TestWithFileLockReleasesLockAfterCallbackError(t *testing.T) {
 	lockPath := filepath.Join(t.TempDir(), "certificate.lock")
 	expectedErr := errors.New("expected failure")
 
-	err := withFileLock(lockPath, func() error {
+	err := filelock.With(lockPath, func() error {
 		return expectedErr
 	})
 	if !errors.Is(err, expectedErr) {
@@ -72,7 +74,7 @@ func TestWithFileLockReleasesLockAfterCallbackError(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- withFileLock(lockPath, func() error {
+		done <- filelock.With(lockPath, func() error {
 			return nil
 		})
 	}()
@@ -170,7 +172,7 @@ func TestFileLockHelperProcess(t *testing.T) {
 
 	lockPath := os.Getenv("OCSERV_FILE_LOCK_PATH")
 
-	err := withFileLock(lockPath, func() error {
+	err := filelock.With(lockPath, func() error {
 		switch os.Getenv("OCSERV_FILE_LOCK_MODE") {
 		case "hold":
 			readyPath := os.Getenv("OCSERV_FILE_LOCK_READY")
@@ -227,5 +229,36 @@ func waitForTestFile(t *testing.T, path string) {
 		}
 
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestWithFileLockDoesNotExecuteCallbackOnLockFailure(t *testing.T) {
+	dir := t.TempDir()
+
+	notDirectory := filepath.Join(dir, "not-a-directory")
+
+	if err := os.WriteFile(
+		notDirectory,
+		[]byte("file"),
+		0600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	lockPath := filepath.Join(notDirectory, "test.lock")
+
+	called := false
+
+	err := filelock.With(lockPath, func() error {
+		called = true
+		return nil
+	})
+
+	if err == nil {
+		t.Fatal("expected lock acquisition failure")
+	}
+
+	if called {
+		t.Fatal("callback executed without acquiring the lock")
 	}
 }

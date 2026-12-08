@@ -77,10 +77,25 @@ func (o *OcservOcctl) OnlineSessions() ([]models.OnlineUserSession, error) {
 func (o *OcservOcctl) DisconnectUser(username string) (string, error) {
 	cmd := exec.Command(occtlExec, "disconnect", "user", username)
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", err
+
+	return normalizeDisconnectUserResult(username, string(out), err)
+}
+
+func normalizeDisconnectUserResult(username, output string, err error) (string, error) {
+	if err == nil {
+		return output, nil
 	}
-	return string(out), nil
+
+	// An already disconnected user is a successful no-op. Do not ignore
+	// other command failures or additional diagnostics.
+	if strings.EqualFold(
+		strings.TrimSpace(output),
+		fmt.Sprintf("could not disconnect user '%s'", username),
+	) {
+		return output, nil
+	}
+
+	return output, err
 }
 
 // DisconnectSession Disconnect the specified ID.

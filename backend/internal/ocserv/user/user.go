@@ -3,11 +3,14 @@ package user
 import (
 	"bufio"
 	"context"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/configfile"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/passwordfile"
-	"os"
-	"strings"
 )
 
 type OcservUser struct{}
@@ -77,19 +80,27 @@ func (u *OcservUser) Create(group, username, password string, config *models.Ocs
 // Lock disables a user account by running ocpasswd with the -l flag.
 // Returns the command output or an error.
 func (u *OcservUser) Lock(username string) (string, error) {
-	output, err := configfile.RunOcpasswd(passwordfile.Change{
+	output, passwordErr := configfile.RunOcpasswd(passwordfile.Change{
 		Username:  username,
 		Operation: passwordfile.Lock,
 	}, "")
-	if err != nil {
-		return "", err
+	certificateErr := u.SuspendCertificate(username)
+
+	if passwordErr != nil {
+		passwordErr = fmt.Errorf(
+			"lock password authentication: %w",
+			passwordErr,
+		)
 	}
 
-	if err = u.SuspendCertificate(username); err != nil {
-		return output, err
+	if certificateErr != nil {
+		certificateErr = fmt.Errorf(
+			"suspend certificate authentication: %w",
+			certificateErr,
+		)
 	}
 
-	return output, nil
+	return output, errors.Join(passwordErr, certificateErr)
 }
 
 // UnLock re-enables a previously locked user account by running ocpasswd

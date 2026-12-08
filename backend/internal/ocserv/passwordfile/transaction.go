@@ -34,6 +34,25 @@ func Apply(
 		return fmt.Errorf("unsupported password operation")
 	}
 
+	return applyTransaction(path, func(candidate string, before map[string]record) error {
+		if _, exists := before[change.Username]; !exists &&
+			(change.Operation == Lock || change.Operation == Unlock) {
+			return fmt.Errorf("account not found in password file")
+		}
+
+		return mutate(candidate)
+	}, func(before, after map[string]record) error {
+		return validateTransition(before, after, change)
+	})
+}
+
+// applyTransaction shares the same lock, staging, validation and publication
+// path for single-account changes and batch changes.
+func applyTransaction(
+	path string,
+	mutate func(candidate string, before map[string]record) error,
+	validate func(before, after map[string]record) error,
+) error {
 	path = filepath.Clean(path)
 	dir := filepath.Dir(path)
 
@@ -51,11 +70,6 @@ func Apply(
 		before, err := parseRecords(original)
 		if err != nil {
 			return fmt.Errorf("validate live password file: %w", err)
-		}
-
-		if _, exists := before[change.Username]; !exists &&
-			(change.Operation == Lock || change.Operation == Unlock) {
-			return fmt.Errorf("account not found in password file")
 		}
 
 		workDir, err := os.MkdirTemp(dir, ".ocpasswd-txn-*")
@@ -79,7 +93,7 @@ func Apply(
 			return fmt.Errorf("stage password file: %w", err)
 		}
 
-		if err := mutate(candidate); err != nil {
+		if err := mutate(candidate, before); err != nil {
 			return fmt.Errorf("mutate password candidate: %w", err)
 		}
 
@@ -93,11 +107,7 @@ func Apply(
 			return fmt.Errorf("validate password candidate: %w", err)
 		}
 
-		if err := validateTransition(
-			before,
-			after,
-			change,
-		); err != nil {
+		if err := validate(before, after); err != nil {
 			return fmt.Errorf("validate password change: %w", err)
 		}
 

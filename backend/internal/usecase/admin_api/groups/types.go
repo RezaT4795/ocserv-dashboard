@@ -25,11 +25,6 @@ type Reloader interface {
 	Reload() (string, error)
 }
 
-type UserUpdater interface {
-	UpdateUsersByDeleteGroup(ctx context.Context, groupName string) ([]models.OcservUser, error)
-	Update(ctx context.Context, user *models.OcservUser) (*models.OcservUser, error)
-}
-
 type CreateInput struct {
 	Name   string                    `json:"name" validate:"required"`
 	Config *models.OcservGroupConfig `json:"config" validate:"required"`

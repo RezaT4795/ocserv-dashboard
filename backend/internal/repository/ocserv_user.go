@@ -67,10 +67,6 @@ type OcservUserPassword interface {
 	OcpasswdSyncToDB(ctx context.Context, users []models.OcservUser) ([]models.OcservUser, error)
 }
 
-type OcservUserGroup interface {
-	UpdateUsersByDeleteGroup(ctx context.Context, groupName string) ([]models.OcservUser, error)
-}
-
 type OcservUserActions interface {
 	Lock(ctx context.Context, id uint) error
 	UnLock(ctx context.Context, id uint) error
@@ -82,7 +78,6 @@ type OcservUserRepositoryInterface interface {
 	OcservUserCRUD
 	OcservUserStats
 	OcservUserPassword
-	OcservUserGroup
 	OcservUserActions
 }
 
@@ -312,26 +307,6 @@ func (o *OcservUserRepository) Delete(ctx context.Context, id uint) (*models.Ocs
 		return nil
 	})
 	return &ocservUser, err
-}
-
-func (o *OcservUserRepository) UpdateUsersByDeleteGroup(ctx context.Context, groupName string) ([]models.OcservUser, error) {
-	var users []models.OcservUser
-
-	err := o.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("`group` = ?", groupName).Find(&users).Error; err != nil {
-			return err
-		}
-
-		if err := tx.Model(&models.OcservUser{}).
-			Where("`group` = ?", groupName).
-			Update("group", "defaults").Error; err != nil {
-			return err
-		}
-
-		return nil
-	})
-
-	return users, err
 }
 
 func (o *OcservUserRepository) UserStatistics(ctx context.Context, id uint, dateStart, dateEnd *time.Time) ([]models.DailyTraffic, error) {

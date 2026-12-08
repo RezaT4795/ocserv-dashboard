@@ -4,22 +4,28 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/group"
-	"github.com/mmtaee/ocserv-dashboard/backend/internal/platform/logging"
+	logger "github.com/mmtaee/ocserv-dashboard/backend/internal/platform/logging"
 )
 
 type Usecase struct {
 	repository Repository
-	users      UserUpdater
 	configs    ConfigStore
 	reloader   Reloader
 }
 
-func New(repo Repository, users UserUpdater, configs ConfigStore, reloader Reloader) *Usecase {
-	return &Usecase{repository: repo, users: users, configs: configs, reloader: reloader}
+func New(
+	repo Repository,
+	configs ConfigStore,
+	reloader Reloader,
+) *Usecase {
+	return &Usecase{
+		repository: repo,
+		configs:    configs,
+		reloader:   reloader,
+	}
 }
 
 func (u *Usecase) Lookup(ctx context.Context) ([]string, error) {
@@ -82,33 +88,23 @@ func (u *Usecase) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return errors.New("group id is empty")
 	}
-	deleted, err := u.repository.Delete(ctx, id)
-	if err != nil {
-		return err
-	}
-	if err := u.configs.Delete(deleted.Name); err != nil {
-		_, _ = u.repository.Create(ctx, deleted)
-		return err
-	}
-	u.reload()
 
-	updateCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	users, err := u.users.UpdateUsersByDeleteGroup(updateCtx, deleted.Name)
+	existing, err := u.repository.GetByID(ctx, id)
 	if err != nil {
-		logger.Error("Failed to load users for removed group %s: %v", deleted.Name, err)
-		return nil
+		return err
 	}
-	for i := range users {
-		if err := updateCtx.Err(); err != nil {
-			return err
-		}
-		users[i].Group = "defaults"
-		if _, err := u.users.Update(updateCtx, &users[i]); err != nil {
-			logger.Warn("DeleteGroup: failed to update user %s: %v", users[i].Username, err)
-		}
+
+	// Keep the database record available until filesystem cleanup and reload
+	// have completed. Both filesystem cleanup steps are safe to retry.
+	if err := u.configs.Delete(existing.Name); err != nil {
+		return fmt.Errorf("delete group configuration: %w", err)
 	}
-	return nil
+
+	if _, err := u.reloader.Reload(); err != nil {
+		return fmt.Errorf("reload ocserv after group cleanup: %w", err)
+	}
+
+	return u.repository.DeleteAndResetUsers(ctx, id, existing.Name)
 }
 
 func (u *Usecase) Defaults() (*models.OcservGroupConfig, error) {

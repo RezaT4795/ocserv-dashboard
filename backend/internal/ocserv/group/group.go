@@ -2,14 +2,13 @@ package group
 
 import (
 	"context"
-	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
-	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/configfile"
-	"github.com/mmtaee/ocserv-dashboard/backend/internal/platform/logging"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"sync"
+
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/configfile"
+	logger "github.com/mmtaee/ocserv-dashboard/backend/internal/platform/logging"
 )
 
 type OcservGroup struct{}
@@ -46,34 +45,14 @@ func (g *OcservGroup) Create(name string, config *models.OcservGroupConfig) erro
 	return nil
 }
 
-// Delete removes the configuration file for the given group name
-// from ocserv.ConfigGroupBaseDir. It also resets the group assignment
-// for all users belonging to this group back to the default (empty).
-// User group resets are done concurrently, but errors from resetting
-// are ignored.
+// Delete resets group assignments and removes inherited configuration files.
 func (g *OcservGroup) Delete(name string) error {
-	filename := filepath.Join(configfile.ConfigGroupBaseDir, name)
-	if err := os.Remove(filename); err != nil {
-		return err
-	}
-	users, err := configfile.GetUsersByGroup(name)
-	if err != nil {
-		return err
-	}
-
-	var wg sync.WaitGroup
-
-	// Reset group assignment for each user to default (empty)
-	for _, user := range users {
-		wg.Add(1)
-		go func(u string) {
-			defer wg.Done()
-			_, _ = exec.Command(configfile.OcpasswdExec, "-g", "", "-c", configfile.OcpasswdPath, u).CombinedOutput()
-		}(user)
-	}
-	wg.Wait()
-
-	return nil
+	return DeleteGroupFiles(
+		configfile.OcpasswdPath,
+		configfile.ConfigGroupBaseDir,
+		configfile.ConfigUserBaseDir,
+		name,
+	)
 }
 
 // DefaultsGroup loads and returns the default group configuration

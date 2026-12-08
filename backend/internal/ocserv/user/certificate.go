@@ -3,7 +3,6 @@ package user
 import (
 	"encoding/base64"
 	"fmt"
-	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 )
 
 const (
@@ -174,6 +175,12 @@ func (u *OcservUser) SuspendCertificate(username string) error {
 func (u *OcservUser) suspendCertificateLocked(username string) error {
 	activeDir := filepath.Join(certUsersDir, username)
 	if !fileExists(filepath.Join(activeDir, username+".cer")) {
+		// A previous attempt may have moved the certificate before CRL
+		// generation failed. Rebuild before reporting success.
+		if latestSuspendedCertificateDir(username) != "" {
+			return rebuildCertificateCRL()
+		}
+
 		return nil
 	}
 
@@ -210,7 +217,8 @@ func (u *OcservUser) UnsuspendCertificate(username string) error {
 func (u *OcservUser) unsuspendCertificateLocked(username string) error {
 	activeDir := filepath.Join(certUsersDir, username)
 	if fileExists(filepath.Join(activeDir, username+".cer")) {
-		return nil
+		// The certificate may have been restored before a failed CRL rebuild.
+		return rebuildCertificateCRL()
 	}
 
 	suspendedDir := latestSuspendedCertificateDir(username)

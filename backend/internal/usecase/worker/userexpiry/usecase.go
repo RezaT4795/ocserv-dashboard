@@ -24,45 +24,96 @@ func (u *Usecase) Expire(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return fmt.Errorf("find expired users: %w", err)
 	}
-	group, groupCtx := errgroup.WithContext(ctx)
+
+	// One failed account must not cancel enforcement for other accounts.
+	var group errgroup.Group
 	group.SetLimit(10)
+
 	for _, item := range users {
 		item := item
+
 		group.Go(func() error {
-			if err := u.repository.Deactivate(groupCtx, item.ID, now); err != nil {
-				return fmt.Errorf("deactivate %s: %w", item.Username, err)
+			if err := ctx.Err(); err != nil {
+				return err
 			}
-			if err := u.access.Disconnect(item.Username); err != nil {
-				return fmt.Errorf("disconnect %s: %w", item.Username, err)
+
+			lockErr := u.access.Lock(item.Username)
+			if lockErr != nil {
+				lockErr = fmt.Errorf(
+					"lock %s: %w",
+					item.Username,
+					lockErr,
+				)
 			}
-			if err := u.access.Lock(item.Username); err != nil {
-				return fmt.Errorf("lock %s: %w", item.Username, err)
+
+			disconnectErr := u.access.Disconnect(item.Username)
+			if disconnectErr != nil {
+				disconnectErr = fmt.Errorf(
+					"disconnect %s: %w",
+					item.Username,
+					disconnectErr,
+				)
 			}
+
+			if err := errors.Join(lockErr, disconnectErr); err != nil {
+				return err
+			}
+
+			if err := u.repository.Deactivate(ctx, item.ID, now); err != nil {
+				return fmt.Errorf(
+					"deactivate %s: %w",
+					item.Username,
+					err,
+				)
+			}
+
 			return nil
 		})
 	}
+
 	return group.Wait()
 }
 
 func (u *Usecase) ActivateMonthly(ctx context.Context, now time.Time) error {
-	users, err := u.repository.MonthlyUsers(ctx, now.Truncate(24*time.Hour))
+	users, err := u.repository.MonthlyUsers(
+		ctx,
+		now.Truncate(24*time.Hour),
+	)
 	if err != nil {
 		return fmt.Errorf("find monthly users: %w", err)
 	}
-	group, groupCtx := errgroup.WithContext(ctx)
+
+	var group errgroup.Group
 	group.SetLimit(10)
+
 	for _, item := range users {
 		item := item
+
 		group.Go(func() error {
-			if err := u.repository.Reactivate(groupCtx, item.ID, now); err != nil {
-				return fmt.Errorf("reactivate %s: %w", item.Username, err)
+			if err := ctx.Err(); err != nil {
+				return err
 			}
+
 			if err := u.access.Unlock(item.Username); err != nil {
-				return fmt.Errorf("unlock %s: %w", item.Username, err)
+				return fmt.Errorf(
+					"unlock %s: %w",
+					item.Username,
+					err,
+				)
 			}
+
+			if err := u.repository.Reactivate(ctx, item.ID, now); err != nil {
+				return fmt.Errorf(
+					"reactivate %s: %w",
+					item.Username,
+					err,
+				)
+			}
+
 			return nil
 		})
 	}
+
 	return group.Wait()
 }
 

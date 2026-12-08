@@ -20,6 +20,7 @@ type OcservGroupRepositoryInterface interface {
 	Create(ctx context.Context, group *models.OcservGroup) (*models.OcservGroup, error)
 	Update(ctx context.Context, group *models.OcservGroup) (*models.OcservGroup, error)
 	Delete(ctx context.Context, id string) (*models.OcservGroup, error)
+	DeleteAndResetUsers(ctx context.Context, id, name string) error
 	ExistingNames(ctx context.Context, names []string) ([]string, error)
 	CreateMany(ctx context.Context, groups []models.OcservGroup) ([]models.OcservGroup, error)
 }
@@ -84,6 +85,31 @@ func (r *OcservGroupRepository) Delete(ctx context.Context, id string) (*models.
 		return tx.Delete(&group).Error
 	})
 	return &group, err
+}
+
+// DeleteAndResetUsers commits the group deletion and all user membership
+// updates together. Only the group column (and normal update timestamp) changes.
+func (r *OcservGroupRepository) DeleteAndResetUsers(
+	ctx context.Context,
+	id, name string,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.
+			Where("id = ? AND name = ?", id, name).
+			Delete(&models.OcservGroup{})
+
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+
+		return tx.Model(&models.OcservUser{}).
+			Where(`"group" = ?`, name).
+			Update("group", "defaults").Error
+	})
 }
 
 func (r *OcservGroupRepository) ExistingNames(ctx context.Context, names []string) ([]string, error) {

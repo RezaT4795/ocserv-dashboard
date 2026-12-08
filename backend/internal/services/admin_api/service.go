@@ -79,7 +79,11 @@ func New(telegramRoutes, dockerMode bool) (*Service, error) {
 	occtlUC := occtlusecase.New(platformocserv.NewClient())
 	reportUC := reportusecase.New(repository.NewtReportRepository(), occtlUC)
 	ocservUserUC := userusecase.New(repository.NewtOcservUserRepository(), accountStore, occtlUC, reportUC)
-	ocservGroupUC := groupusecase.New(repository.NewOcservGroupRepository(), ocservUserUC, ocservgroupconfig.NewOcservGroup(), occtlUC)
+	ocservGroupUC := groupusecase.New(
+		repository.NewOcservGroupRepository(),
+		ocservgroupconfig.NewOcservGroup(),
+		occtlUC,
+	)
 	var telegramUC *telegramusecase.Usecase
 	var telegram *telegramcontroller.Controller
 	if telegramRoutes {

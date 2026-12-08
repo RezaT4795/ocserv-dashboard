@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/passwordfile"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/platform/logging"
 	"math"
 	"os"
@@ -350,20 +352,16 @@ func GetOCCTLVersion() string {
 	return finalOutput
 }
 
-// RunOcpasswd runs the ocpasswd command with the given arguments.
-// Returns combined output and error. If the command fails without
-// output, the error string is used as output.
-func RunOcpasswd(args ...string) (string, error) {
-	cmd := exec.Command(OcpasswdExec, args...)
-	out, err := cmd.CombinedOutput()
-	output := string(out)
-	if err != nil {
-		if output == "" {
-			output = err.Error()
-		}
-		return output, err
+// RunOcpasswd applies an account mutation through a validated transaction.
+func RunOcpasswd(change passwordfile.Change, password string) (string, error) {
+	output, err := passwordfile.RunOcpasswd(OcpasswdPath, OcpasswdExec, change, password)
+	if errors.Is(err, passwordfile.ErrDurabilityUncertain) {
+		// The validated mutation is already visible. Do not trigger database
+		// compensation for an operation which has actually been published.
+		logger.Warn("ocpasswd mutation published but crash durability is uncertain: %v", err)
+		return output, nil
 	}
-	return output, nil
+	return output, err
 }
 
 // UserConfigFilePathCreator constructs the absolute file path for a

@@ -2,12 +2,11 @@ package user
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/configfile"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/passwordfile"
 	"os"
-	"os/exec"
 	"strings"
 )
 
@@ -56,14 +55,15 @@ func NewOcservUser() *OcservUser {
 // a per-user configuration file is also written into ocserv.ConfigUserBaseDir
 // with permission 0640. Returns an error if user creation fails.
 func (u *OcservUser) Create(group, username, password string, config *models.OcservUserConfig) error {
-	args := []string{"-c", configfile.OcpasswdPath, username}
-	if group != "" && group != "defaults" {
-		args = append([]string{"-g", group}, args...)
+	onDiskGroup := group
+	if group == "" || group == "defaults" {
+		onDiskGroup = "*"
 	}
-	cmd := exec.Command(configfile.OcpasswdExec, args...)
-
-	cmd.Stdin = bytes.NewBufferString(password + "\n" + password + "\n")
-	_, err := cmd.CombinedOutput()
+	_, err := configfile.RunOcpasswd(passwordfile.Change{
+		Username:  username,
+		Operation: passwordfile.Upsert,
+		Group:     onDiskGroup,
+	}, password)
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,10 @@ func (u *OcservUser) Create(group, username, password string, config *models.Ocs
 // Lock disables a user account by running ocpasswd with the -l flag.
 // Returns the command output or an error.
 func (u *OcservUser) Lock(username string) (string, error) {
-	output, err := configfile.RunOcpasswd("-l", "-c", configfile.OcpasswdPath, username)
+	output, err := configfile.RunOcpasswd(passwordfile.Change{
+		Username:  username,
+		Operation: passwordfile.Lock,
+	}, "")
 	if err != nil {
 		return "", err
 	}
@@ -92,7 +95,10 @@ func (u *OcservUser) Lock(username string) (string, error) {
 // UnLock re-enables a previously locked user account by running ocpasswd
 // with the -u flag. Returns the command output or an error.
 func (u *OcservUser) UnLock(username string) (string, error) {
-	output, err := configfile.RunOcpasswd("-u", "-c", configfile.OcpasswdPath, username)
+	output, err := configfile.RunOcpasswd(passwordfile.Change{
+		Username:  username,
+		Operation: passwordfile.Unlock,
+	}, "")
 	if err != nil {
 		return "", err
 	}
@@ -110,7 +116,10 @@ func (u *OcservUser) Delete(username string) (string, error) {
 	if err := u.RevokeCertificate(username); err != nil {
 		return "", err
 	}
-	output, err := configfile.RunOcpasswd("-d", "-c", configfile.OcpasswdPath, username)
+	output, err := configfile.RunOcpasswd(passwordfile.Change{
+		Username:  username,
+		Operation: passwordfile.Delete,
+	}, "")
 	if err != nil {
 		return "", err
 	}

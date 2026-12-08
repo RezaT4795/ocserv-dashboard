@@ -70,12 +70,18 @@ func (u *OcservUser) CreateCertificate(username, password string) error {
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
+	return withCertificatePKILock(func() error {
+		return u.createCertificateLocked(username, password)
+	})
+}
+
+func (u *OcservUser) createCertificateLocked(username, password string) error {
 	status := u.CertificateStatus(username)
 	if status.Available {
 		return nil
 	}
 
-	if err := ensureCertificatePKI(); err != nil {
+	if err := ensureCertificatePKILocked(); err != nil {
 		return err
 	}
 
@@ -160,12 +166,18 @@ func (u *OcservUser) SuspendCertificate(username string) error {
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
+	return withCertificatePKILock(func() error {
+		return u.suspendCertificateLocked(username)
+	})
+}
+
+func (u *OcservUser) suspendCertificateLocked(username string) error {
 	activeDir := filepath.Join(certUsersDir, username)
 	if !fileExists(filepath.Join(activeDir, username+".cer")) {
 		return nil
 	}
 
-	if err := ensureCertificatePKI(); err != nil {
+	if err := ensureCertificatePKILocked(); err != nil {
 		return err
 	}
 
@@ -190,6 +202,12 @@ func (u *OcservUser) UnsuspendCertificate(username string) error {
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
+	return withCertificatePKILock(func() error {
+		return u.unsuspendCertificateLocked(username)
+	})
+}
+
+func (u *OcservUser) unsuspendCertificateLocked(username string) error {
 	activeDir := filepath.Join(certUsersDir, username)
 	if fileExists(filepath.Join(activeDir, username+".cer")) {
 		return nil
@@ -216,7 +234,13 @@ func (u *OcservUser) RevokeCertificate(username string) error {
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
-	if err := ensureCertificatePKI(); err != nil {
+	return withCertificatePKILock(func() error {
+		return u.revokeCertificateLocked(username)
+	})
+}
+
+func (u *OcservUser) revokeCertificateLocked(username string) error {
+	if err := ensureCertificatePKILocked(); err != nil {
 		return err
 	}
 
@@ -305,7 +329,13 @@ func (u *OcservUser) RestoreCertificateBackup(username string, cert *models.Ocse
 		return fmt.Errorf("invalid username: %s", username)
 	}
 
-	if err := ensureCertificatePKI(); err != nil {
+	return withCertificatePKILock(func() error {
+		return u.restoreCertificateBackupLocked(username, cert)
+	})
+}
+
+func (u *OcservUser) restoreCertificateBackupLocked(username string, cert *models.OcservUserCertificateBackup) error {
+	if err := ensureCertificatePKILocked(); err != nil {
 		return err
 	}
 
@@ -346,7 +376,8 @@ func (u *OcservUser) RestoreCertificateBackup(username string, cert *models.Ocse
 	return rebuildCertificateCRL()
 }
 
-func ensureCertificatePKI() error {
+// ensureCertificatePKILocked requires the caller to hold the PKI lock.
+func ensureCertificatePKILocked() error {
 	if err := ensureCertificateDirsAndFiles(); err != nil {
 		return err
 	}
@@ -440,39 +471,43 @@ func rebuildCertificateCRL() error {
 		return err
 	}
 
-	tmpPath := filepath.Join(certSSLDir, ".crl-input.tmp")
-	if err := os.WriteFile(tmpPath, []byte{}, 0600); err != nil {
-		return err
+	inputFile, err := os.CreateTemp(certSSLDir, ".crl-input-*")
+	if err != nil {
+		return fmt.Errorf("create CRL input: %w", err)
 	}
-	defer os.Remove(tmpPath)
+
+	inputPath := inputFile.Name()
+	if err := inputFile.Close(); err != nil {
+		_ = os.Remove(inputPath)
+		return fmt.Errorf("close CRL input: %w", err)
+	}
+	defer os.Remove(inputPath)
+
+	hasInput := false
 
 	for _, path := range []string{certRevokedPath, certSuspendedPEM} {
 		content, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		if len(strings.TrimSpace(string(content))) > 0 {
-			if err := appendBytesToFile(tmpPath, content); err != nil {
-				return err
-			}
-		}
-	}
 
-	if fileExists(tmpPath) {
-		content, err := os.ReadFile(tmpPath)
-		if err != nil {
+		if len(strings.TrimSpace(string(content))) == 0 {
+			continue
+		}
+
+		if err := appendBytesToFile(inputPath, content); err != nil {
 			return err
 		}
-		if len(strings.TrimSpace(string(content))) > 0 {
-			if err := generateCertificateCRL(tmpPath); err != nil {
-				return err
-			}
-			signalOcservReloadCRL()
-			return nil
-		}
+
+		hasInput = true
 	}
 
-	if err := generateCertificateCRL(""); err != nil {
+	generateInputPath := ""
+	if hasInput {
+		generateInputPath = inputPath
+	}
+
+	if err := generateCertificateCRL(generateInputPath); err != nil {
 		return err
 	}
 
@@ -481,9 +516,17 @@ func rebuildCertificateCRL() error {
 }
 
 func rebuildSuspendedPEM() error {
-	if err := os.WriteFile(certSuspendedPEM, []byte{}, 0600); err != nil {
-		return err
+	candidate, err := os.CreateTemp(certSSLDir, ".suspended-*")
+	if err != nil {
+		return fmt.Errorf("create suspended certificate candidate: %w", err)
 	}
+
+	candidatePath := candidate.Name()
+	if err := candidate.Close(); err != nil {
+		_ = os.Remove(candidatePath)
+		return fmt.Errorf("close suspended certificate candidate: %w", err)
+	}
+	defer os.Remove(candidatePath)
 
 	for _, dir := range suspendedCertificateDirs("*") {
 		username := suspendedUsernameFromDir(dir)
@@ -493,30 +536,110 @@ func rebuildSuspendedPEM() error {
 
 		certPath := filepath.Join(dir, username+".cer")
 		if fileExists(certPath) {
-			if err := appendCertificateToFile(certPath, certSuspendedPEM); err != nil {
+			if err := appendCertificateToFile(certPath, candidatePath); err != nil {
 				return err
 			}
 		}
+	}
+
+	if err := os.Chmod(candidatePath, 0600); err != nil {
+		return fmt.Errorf("set suspended certificate permissions: %w", err)
+	}
+
+	if err := os.Rename(candidatePath, certSuspendedPEM); err != nil {
+		return fmt.Errorf("replace suspended certificate bundle: %w", err)
 	}
 
 	return nil
 }
 
 func generateCertificateCRL(inputPath string) error {
-	args := []string{
-		"--generate-crl",
-		"--load-ca-privkey", certCAKeyPath,
+	return replaceCertificateCRL(
+		certSSLDir,
+		certCRLPath,
+		func(candidatePath string) error {
+			args := []string{
+				"--generate-crl",
+				"--load-ca-privkey", certCAKeyPath,
+				"--load-ca-certificate", certCACertPath,
+				"--template", certCRLTmplPath,
+			}
+
+			if inputPath != "" {
+				args = append(args, "--load-certificate", inputPath)
+			}
+
+			args = append(args, "--outfile", candidatePath)
+
+			return runCommand(certtoolExec, args...)
+		},
+		validateCertificateCRL,
+	)
+}
+
+func replaceCertificateCRL(
+	dir string,
+	livePath string,
+	generate func(string) error,
+	validate func(string) error,
+) error {
+	candidate, err := os.CreateTemp(dir, ".crl-candidate-*")
+	if err != nil {
+		return fmt.Errorf("create CRL candidate: %w", err)
+	}
+
+	candidatePath := candidate.Name()
+	if err := candidate.Close(); err != nil {
+		_ = os.Remove(candidatePath)
+		return fmt.Errorf("close CRL candidate: %w", err)
+	}
+	defer os.Remove(candidatePath)
+
+	if err := generate(candidatePath); err != nil {
+		return fmt.Errorf("generate CRL candidate: %w", err)
+	}
+
+	if err := validate(candidatePath); err != nil {
+		return fmt.Errorf("validate CRL candidate: %w", err)
+	}
+
+	if err := os.Chmod(candidatePath, 0644); err != nil {
+		return fmt.Errorf("set CRL candidate permissions: %w", err)
+	}
+
+	if err := os.Rename(candidatePath, livePath); err != nil {
+		return fmt.Errorf("replace live CRL: %w", err)
+	}
+
+	return nil
+}
+
+func validateCertificateCRL(crlPath string) error {
+	crlFile, err := os.Open(crlPath)
+	if err != nil {
+		return fmt.Errorf("open CRL candidate: %w", err)
+	}
+	defer crlFile.Close()
+
+	cmd := exec.Command(
+		certtoolExec,
+		"--verify-crl",
 		"--load-ca-certificate", certCACertPath,
-		"--template", certCRLTmplPath,
+	)
+	cmd.Stdin = crlFile
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf(
+			"%s --verify-crl --load-ca-certificate %s failed: %s: %w",
+			certtoolExec,
+			certCACertPath,
+			strings.TrimSpace(string(out)),
+			err,
+		)
 	}
 
-	if inputPath != "" {
-		args = append(args, "--load-certificate", inputPath)
-	}
-
-	args = append(args, "--outfile", certCRLPath)
-
-	return runCommand(certtoolExec, args...)
+	return nil
 }
 
 func signalOcservReloadCRL() {

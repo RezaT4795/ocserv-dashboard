@@ -8,6 +8,11 @@ import (
 func (s *Service) Register(e *echo.Group) {
 	public := e.Group("/customers")
 	public.POST("/login", s.controller.Login, middlewares.RateLimitMiddleware(2, "m", 5))
+	public.GET(
+		"/setup/cisco/certificate/:token",
+		s.controller.DownloadCiscoSetupCertificateByToken,
+		middlewares.RateLimitMiddleware(10, "m", 20),
+	)
 
 	g := e.Group("/customers", s.authenticate)
 	g.GET("/summary", s.controller.Summary)

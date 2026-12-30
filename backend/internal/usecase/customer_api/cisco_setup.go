@@ -2,38 +2,88 @@ package customer
 
 import (
 	"context"
+	"errors"
 
-	ocservuser "github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/user"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/cisco"
 )
 
-func (u *Usecase) CiscoSetup(ctx context.Context, username, publicBaseURL string) (*CiscoSetup, error) {
-	user, err := u.user(ctx, username)
+func (u *Usecase) CiscoSetup(
+	ctx context.Context,
+	username string,
+	publicBaseURL string,
+) (*CiscoSetup, error) {
+	account, err := u.user(ctx, username)
 	if err != nil {
 		return nil, err
 	}
+
 	system, err := u.systems.System(ctx)
 	if err != nil {
 		return nil, err
 	}
-	connectionName, err := ocservuser.NormalizeProfileConnectionName(system.ClientProfileConnectionName)
+
+	setup, err := cisco.BuildSetup(
+		account,
+		system,
+		publicBaseURL,
+		u.secretKey,
+		u.now(),
+	)
 	if err != nil {
 		return nil, err
 	}
-	serverAddress, err := ocservuser.NormalizeProfileServerAddress(system.ClientProfileServerAddress)
+
+	return &CiscoSetup{
+		CertificateImportURI: setup.CertificateImportURI,
+		ConnectionCreateURI:  setup.ConnectionCreateURI,
+		CertificatePassword:  setup.CertificatePassword,
+		ConnectionName:       setup.ConnectionName,
+		ServerAddress:        setup.ServerAddress,
+		ServerPort:           setup.ServerPort,
+	}, nil
+}
+
+func (u *Usecase) CiscoCertificatePathByToken(
+	ctx context.Context,
+	token string,
+) (string, string, error) {
+	now := u.now()
+
+	claims, err := cisco.ParseCertificateToken(
+		token,
+		now,
+		u.secretKey,
+	)
 	if err != nil {
-		return nil, err
+		return "", "", err
 	}
-	serverPort, err := ocservuser.NormalizeProfileServerPort(system.ClientProfileServerPort)
+
+	account, err := u.user(ctx, claims.Username)
+
+	if err != nil ||
+		!cisco.AccountAvailable(account, now) ||
+		account.ID != claims.UserID {
+		return "", "", cisco.ErrInvalidToken
+	}
+
+	if u.certificates == nil {
+		return "", "", ErrCertificateStoreUnavailable
+	}
+
+	// A public download may read an existing active certificate,
+	// but must never recreate a missing or revoked credential.
+	if !account.CertificateEnabled {
+		return "", "", errors.New(
+			"active certificate is unavailable",
+		)
+	}
+
+	path, err := u.certificates.CertificatePath(account.Username)
 	if err != nil {
-		return nil, err
+		return "", "", errors.New(
+			"active certificate is unavailable",
+		)
 	}
-	certificateURI, err := ocservuser.BuildAnyConnectImportURI(publicBaseURL + "/api/customers/setup/cisco/certificate")
-	if err != nil {
-		return nil, err
-	}
-	connectionURI, err := ocservuser.BuildAnyConnectCreateURI(connectionName, serverAddress, serverPort, user.Username)
-	if err != nil {
-		return nil, err
-	}
-	return &CiscoSetup{CertificateImportURI: certificateURI, ConnectionCreateURI: connectionURI, CertificatePassword: user.Password, ConnectionName: connectionName, ServerAddress: serverAddress, ServerPort: serverPort}, nil
+
+	return path, account.Username, nil
 }

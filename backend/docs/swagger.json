@@ -664,6 +664,52 @@
                 }
             }
         },
+        "/customers/setup/cisco/certificate/{token}": {
+            "get": {
+                "produces": [
+                    "application/x-pkcs12"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Download Cisco setup certificate with signed token",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Short-lived Cisco setup token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/request.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/middlewares.Unauthorized"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/middlewares.TooManyRequests"
+                        }
+                    }
+                }
+            }
+        },
         "/customers/stats": {
             "get": {
                 "tags": [
@@ -5938,6 +5984,14 @@
             }
         },
         "middlewares.PermissionDenied": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                }
+            }
+        },
+        "middlewares.TooManyRequests": {
             "type": "object",
             "properties": {
                 "error": {

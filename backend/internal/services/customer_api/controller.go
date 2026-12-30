@@ -1,10 +1,12 @@
 package customerapi
 
 import (
+	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/labstack/echo/v5"
+	ciscoservice "github.com/mmtaee/ocserv-dashboard/backend/internal/services/cisco"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/cisco"
 	customerusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/customer_api"
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/middlewares"
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/request"
@@ -238,10 +240,21 @@ func (ctl *CustomerController) CiscoSetup(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	result, err := ctl.usecase.CiscoSetup(c.Request().Context(), username, publicAPIBaseURL(c))
+
+	result, err := ctl.usecase.CiscoSetup(
+		c.Request().Context(),
+		username,
+		ciscoservice.PublicAPIBaseURL(c.Request()),
+	)
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
+
+	c.Response().Header().Set(
+		echo.HeaderCacheControl,
+		"no-store",
+	)
+
 	return c.JSON(http.StatusOK, result)
 }
 
@@ -267,27 +280,54 @@ func (ctl *CustomerController) DownloadCiscoSetupCertificate(c *echo.Context) er
 	return c.Attachment(path, username+".p12")
 }
 
+// @Summary Download Cisco setup certificate with signed token
+// @Tags Customers
+// @Produce application/x-pkcs12
+// @Param token path string true "Short-lived Cisco setup token"
+// @Failure 400 {object} request.ErrorResponse
+// @Failure 401 {object} middlewares.Unauthorized
+// @Failure 429 {object} middlewares.TooManyRequests
+// @Success 200 {file} binary
+// @Router /customers/setup/cisco/certificate/{token} [get]
+func (ctl *CustomerController) DownloadCiscoSetupCertificateByToken(
+	c *echo.Context,
+) error {
+	c.Response().Header().Set(
+		echo.HeaderCacheControl,
+		"no-store",
+	)
+	c.Response().Header().Set("Pragma", "no-cache")
+	c.Response().Header().Set("Referrer-Policy", "no-referrer")
+	c.Response().Header().Set("X-Content-Type-Options", "nosniff")
+
+	path, username, err := ctl.usecase.CiscoCertificatePathByToken(
+		c.Request().Context(),
+		c.Param("token"),
+	)
+
+	if errors.Is(err, cisco.ErrInvalidToken) {
+		return middlewares.UnauthorizedError(
+			c,
+			"invalid Cisco setup token",
+		)
+	}
+
+	if err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+
+	c.Response().Header().Set(
+		echo.HeaderContentType,
+		"application/x-pkcs12",
+	)
+
+	return c.Attachment(path, username+".p12")
+}
+
 func customerUsername(c *echo.Context) (string, error) {
 	principal, err := middlewares.Principal(c)
 	if err != nil {
 		return "", middlewares.UnauthorizedError(c, "invalid token")
 	}
 	return principal.Username, nil
-}
-
-func publicAPIBaseURL(c *echo.Context) string {
-	req := c.Request()
-	scheme := strings.TrimSpace(req.Header.Get("X-Forwarded-Proto"))
-	if scheme == "" {
-		if req.TLS != nil {
-			scheme = "https"
-		} else {
-			scheme = "http"
-		}
-	}
-	host := strings.TrimSpace(req.Header.Get("X-Forwarded-Host"))
-	if host == "" {
-		host = strings.TrimSpace(req.Host)
-	}
-	return scheme + "://" + host
 }

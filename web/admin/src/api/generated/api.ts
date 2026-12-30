@@ -405,6 +405,9 @@ export interface GroupUnsyncedGroup {
 export interface MiddlewaresPermissionDenied {
     'error'?: string;
 }
+export interface MiddlewaresTooManyRequests {
+    'error'?: string;
+}
 export interface MiddlewaresUnauthorized {
     'error'?: string;
 }
@@ -1755,6 +1758,40 @@ export const CustomersApiAxiosParamCreator = function (configuration?: Configura
         },
         /**
          * 
+         * @summary Download Cisco setup certificate with signed token
+         * @param {string} token Short-lived Cisco setup token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoCertificateTokenGet: async (token: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'token' is not null or undefined
+            assertParamExists('customersSetupCiscoCertificateTokenGet', 'token', token)
+            const localVarPath = `/customers/setup/cisco/certificate/{token}`
+                .replace(`{${"token"}}`, encodeURIComponent(String(token)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Build Cisco Secure Client setup data
          * @param {string} authorization Bearer TOKEN
          * @param {*} [options] Override http request option.
@@ -2033,6 +2070,19 @@ export const CustomersApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Download Cisco setup certificate with signed token
+         * @param {string} token Short-lived Cisco setup token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async customersSetupCiscoCertificateTokenGet(token: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<File>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.customersSetupCiscoCertificateTokenGet(token, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CustomersApi.customersSetupCiscoCertificateTokenGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Build Cisco Secure Client setup data
          * @param {string} authorization Bearer TOKEN
          * @param {*} [options] Override http request option.
@@ -2176,6 +2226,16 @@ export const CustomersApiFactory = function (configuration?: Configuration, base
         },
         /**
          * 
+         * @summary Download Cisco setup certificate with signed token
+         * @param {CustomersApiCustomersSetupCiscoCertificateTokenGetRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoCertificateTokenGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<File> {
+            return localVarFp.customersSetupCiscoCertificateTokenGet(requestParameters.token, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Build Cisco Secure Client setup data
          * @param {CustomersApiCustomersSetupCiscoGetRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -2292,6 +2352,15 @@ export interface CustomersApiInterface {
      * @throws {RequiredError}
      */
     customersSetupCiscoCertificateGet(requestParameters: CustomersApiCustomersSetupCiscoCertificateGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<File>;
+
+    /**
+     * 
+     * @summary Download Cisco setup certificate with signed token
+     * @param {CustomersApiCustomersSetupCiscoCertificateTokenGetRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    customersSetupCiscoCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoCertificateTokenGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<File>;
 
     /**
      * 
@@ -2447,6 +2516,16 @@ export interface CustomersApiCustomersSetupCiscoCertificateGetRequest {
 }
 
 /**
+ * Request parameters for customersSetupCiscoCertificateTokenGet operation in CustomersApi.
+ */
+export interface CustomersApiCustomersSetupCiscoCertificateTokenGetRequest {
+    /**
+     * Short-lived Cisco setup token
+     */
+    readonly token: string
+}
+
+/**
  * Request parameters for customersSetupCiscoGet operation in CustomersApi.
  */
 export interface CustomersApiCustomersSetupCiscoGetRequest {
@@ -2586,6 +2665,17 @@ export class CustomersApi extends BaseAPI implements CustomersApiInterface {
      */
     public customersSetupCiscoCertificateGet(requestParameters: CustomersApiCustomersSetupCiscoCertificateGetRequest, options?: RawAxiosRequestConfig) {
         return CustomersApiFp(this.configuration).customersSetupCiscoCertificateGet(requestParameters.authorization, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Download Cisco setup certificate with signed token
+     * @param {CustomersApiCustomersSetupCiscoCertificateTokenGetRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public customersSetupCiscoCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoCertificateTokenGetRequest, options?: RawAxiosRequestConfig) {
+        return CustomersApiFp(this.configuration).customersSetupCiscoCertificateTokenGet(requestParameters.token, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

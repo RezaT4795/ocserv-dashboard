@@ -62,6 +62,7 @@ Class | Method | HTTP request | Description
 *CustomersApi* | [**customersPasswordPost**](docs/CustomersApi.md#customerspasswordpost) | **POST** /customers/password | Change customer Ocserv password
 *CustomersApi* | [**customersSessionsGet**](docs/CustomersApi.md#customerssessionsget) | **GET** /customers/sessions | Customer online sessions
 *CustomersApi* | [**customersSetupCiscoCertificateGet**](docs/CustomersApi.md#customerssetupciscocertificateget) | **GET** /customers/setup/cisco/certificate | Download Cisco setup certificate
+*CustomersApi* | [**customersSetupCiscoCertificateTokenGet**](docs/CustomersApi.md#customerssetupciscocertificatetokenget) | **GET** /customers/setup/cisco/certificate/{token} | Download Cisco setup certificate with signed token
 *CustomersApi* | [**customersSetupCiscoGet**](docs/CustomersApi.md#customerssetupciscoget) | **GET** /customers/setup/cisco | Build Cisco Secure Client setup data
 *CustomersApi* | [**customersStatsGet**](docs/CustomersApi.md#customersstatsget) | **GET** /customers/stats | Customer traffic statistics
 *CustomersApi* | [**customersSummaryGet**](docs/CustomersApi.md#customerssummaryget) | **GET** /customers/summary | Customer account summary
@@ -215,6 +216,7 @@ Class | Method | HTTP request | Description
  - [GithubComMmtaeeOcservDashboardBackendInternalUsecaseAdminApiDashboardTelegramServiceStatus](docs/GithubComMmtaeeOcservDashboardBackendInternalUsecaseAdminApiDashboardTelegramServiceStatus.md)
  - [GroupUnsyncedGroup](docs/GroupUnsyncedGroup.md)
  - [MiddlewaresPermissionDenied](docs/MiddlewaresPermissionDenied.md)
+ - [MiddlewaresTooManyRequests](docs/MiddlewaresTooManyRequests.md)
  - [MiddlewaresUnauthorized](docs/MiddlewaresUnauthorized.md)
  - [ModelsAgentAddressType](docs/ModelsAgentAddressType.md)
  - [ModelsDailyTraffic](docs/ModelsDailyTraffic.md)

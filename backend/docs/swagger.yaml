@@ -851,6 +851,11 @@ definitions:
       error:
         type: string
     type: object
+  middlewares.TooManyRequests:
+    properties:
+      error:
+        type: string
+    type: object
   middlewares.Unauthorized:
     properties:
       error:
@@ -2583,6 +2588,36 @@ paths:
           schema:
             $ref: '#/definitions/request.ErrorResponse'
       summary: Download Cisco setup certificate
+      tags:
+      - Customers
+  /customers/setup/cisco/certificate/{token}:
+    get:
+      parameters:
+      - description: Short-lived Cisco setup token
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/x-pkcs12
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/request.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/middlewares.Unauthorized'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/middlewares.TooManyRequests'
+      summary: Download Cisco setup certificate with signed token
       tags:
       - Customers
   /customers/stats:

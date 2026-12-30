@@ -67,6 +67,7 @@ Class | Method | HTTP request | Description
 *CustomersApi* | [**customersSummaryGet**](docs/CustomersApi.md#customerssummaryget) | **GET** /customers/summary | Customer account summary
 *CustomersApi* | [**customersTerminateSessionsPost**](docs/CustomersApi.md#customersterminatesessionspost) | **POST** /customers/terminate_sessions | Terminate all customer sessions
 *GatewayApi* | [**gatewayUsersPost**](docs/GatewayApi.md#gatewayuserspost) | **POST** /gateway/users | Gateway ocserv user creation
+*GatewayApi* | [**gatewayUsersUsernameDelete**](docs/GatewayApi.md#gatewayusersusernamedelete) | **DELETE** /gateway/users/{username} | Gateway ocserv user deletion
 *GatewayApi* | [**gatewayUsersUsernameStatusGet**](docs/GatewayApi.md#gatewayusersusernamestatusget) | **GET** /gateway/users/{username}/status | Gateway ocserv user status
 *GatewayApi* | [**gatewayUsersUsernameSubscriptionPatch**](docs/GatewayApi.md#gatewayusersusernamesubscriptionpatch) | **PATCH** /gateway/users/{username}/subscription | Gateway ocserv user subscription update
 *HomeApi* | [**homeContainerStatsGet**](docs/HomeApi.md#homecontainerstatsget) | **GET** /home/container-stats | Content of docker system usage stats
@@ -174,6 +175,7 @@ Class | Method | HTTP request | Description
  - [CustomerapiSummaryResponse](docs/CustomerapiSummaryResponse.md)
  - [GatewayCreateUserData](docs/GatewayCreateUserData.md)
  - [GatewayCreateUserResponse](docs/GatewayCreateUserResponse.md)
+ - [GatewayDeleteUserResponse](docs/GatewayDeleteUserResponse.md)
  - [GatewayUpdateUserSubscriptionData](docs/GatewayUpdateUserSubscriptionData.md)
  - [GatewayUserStatusResponse](docs/GatewayUserStatusResponse.md)
  - [GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiAuthSessionsResponse](docs/GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiAuthSessionsResponse.md)

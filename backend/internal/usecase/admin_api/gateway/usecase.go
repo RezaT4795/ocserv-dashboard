@@ -39,6 +39,8 @@ type UserProvisioner interface {
 		uint,
 		ocservuser.SubscriptionUpdate,
 	) (*models.OcservUser, error)
+
+	DeleteUser(context.Context, authz.Principal, uint) error
 }
 
 type UserStatusLookup interface {

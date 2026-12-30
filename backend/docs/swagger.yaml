@@ -195,6 +195,15 @@ definitions:
       username:
         type: string
     type: object
+  gateway.DeleteUserResponse:
+    properties:
+      deleted:
+        type: boolean
+      remote_user_id:
+        type: string
+      username:
+        type: string
+    type: object
   gateway.UpdateUserSubscriptionData:
     properties:
       activate:
@@ -2679,6 +2688,46 @@ paths:
           schema:
             $ref: '#/definitions/middlewares.Unauthorized'
       summary: Gateway ocserv user creation
+      tags:
+      - Gateway
+  /gateway/users/{username}:
+    delete:
+      description: Deletes an existing gateway-owned ocserv user.
+      parameters:
+      - description: Bearer GATEWAY_API_TOKEN
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: Ocserv username
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/gateway.DeleteUserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/request.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/middlewares.Unauthorized'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/request.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/request.ErrorResponse'
+      summary: Gateway ocserv user deletion
       tags:
       - Gateway
   /gateway/users/{username}/status:

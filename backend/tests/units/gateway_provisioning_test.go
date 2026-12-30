@@ -379,3 +379,11 @@ func TestGatewayCreateUserDoesNotExposeCommandError(t *testing.T) {
 		"sample-password",
 	)
 }
+
+func (f *gatewayProvisioningFixture) DeleteUser(
+	context.Context,
+	authz.Principal,
+	uint,
+) error {
+	return errors.New("unexpected user deletion")
+}

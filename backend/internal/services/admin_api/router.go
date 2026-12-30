@@ -105,6 +105,8 @@ func (s *Service) registerGatewayRoutes(e *echo.Group) {
 		"/users/:username/subscription",
 		s.gateway.UpdateUserSubscription,
 	)
+
+	g.DELETE("/users/:username", s.gateway.DeleteUser)
 }
 
 func (s *Service) registerOCCTLRoutes(e *echo.Group) {

@@ -11,7 +11,7 @@ import (
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/authz"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/user"
-	"github.com/mmtaee/ocserv-dashboard/backend/internal/platform/logging"
+	logger "github.com/mmtaee/ocserv-dashboard/backend/internal/platform/logging"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/repository"
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/request"
 	"golang.org/x/sync/errgroup"
@@ -202,24 +202,80 @@ func (u *Usecase) Update(ctx context.Context, account *models.OcservUser) (*mode
 	return updated, nil
 }
 
-func (u *Usecase) DeleteUser(ctx context.Context, principal authz.Principal, id uint) error {
+func (u *Usecase) DeleteUser(
+	ctx context.Context,
+	principal authz.Principal,
+	id uint,
+) error {
 	if id == 0 {
 		return errors.New("user id is required")
 	}
-	if _, err := u.authorizedUser(ctx, principal, id); err != nil {
-		return err
-	}
-	account, err := u.Repository.Delete(ctx, id)
-	if err != nil {
-		return err
-	}
-	if _, err := u.accounts.Delete(account.Username); err != nil {
-		_, _ = u.Repository.Create(ctx, account)
-		return err
-	}
-	u.reload()
-	_, _ = u.occtl.Terminate(account.Username)
-	return nil
+
+	return u.Repository.WithTransaction(
+		ctx,
+		func(tx repository.OcservUserBulkTx) error {
+			accounts, err := tx.GetByIDsForUpdate(
+				ctx,
+				[]uint{id},
+			)
+
+			if err != nil {
+				return err
+			}
+
+			if len(accounts) != 1 {
+				return ErrUserNotFound
+			}
+
+			account := accounts[0]
+
+			if err := principal.RequireOwner(
+				account.OwnerID,
+			); err != nil {
+				return err
+			}
+
+			// Stage the deletion and its database cascades
+			// without committing.
+			if _, err := tx.Delete(ctx, id); err != nil {
+				return err
+			}
+
+			if _, err := u.accounts.Delete(
+				account.Username,
+			); err != nil {
+				return fmt.Errorf(
+					"remove ocserv credentials: %w",
+					err,
+				)
+			}
+
+			// Attempt termination even when reload fails.
+			// Do not commit on either failure, and do not
+			// recreate revoked credentials.
+			_, reloadErr := u.occtl.Reload()
+
+			_, terminateErr := u.occtl.Terminate(
+				account.Username,
+			)
+
+			if reloadErr != nil {
+				reloadErr = fmt.Errorf(
+					"reload ocserv: %w",
+					reloadErr,
+				)
+			}
+
+			if terminateErr != nil {
+				terminateErr = fmt.Errorf(
+					"terminate ocserv user: %w",
+					terminateErr,
+				)
+			}
+
+			return errors.Join(reloadErr, terminateErr)
+		},
+	)
 }
 
 func (u *Usecase) LockUser(ctx context.Context, principal authz.Principal, id uint) error {

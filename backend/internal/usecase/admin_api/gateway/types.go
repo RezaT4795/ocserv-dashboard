@@ -56,3 +56,9 @@ type UpdateUserSubscriptionData struct {
 	Activate          bool    `json:"activate"`
 	Group             *string `json:"group" validate:"omitempty,min=1,max=16"`
 }
+
+type DeleteUserResponse struct {
+	RemoteUserID string `json:"remote_user_id"`
+	Username     string `json:"username"`
+	Deleted      bool   `json:"deleted"`
+}

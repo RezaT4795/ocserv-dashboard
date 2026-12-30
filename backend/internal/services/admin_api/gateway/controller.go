@@ -155,3 +155,49 @@ func (ctl *Controller) UpdateUserSubscription(
 		return c.JSON(http.StatusOK, result)
 	}
 }
+
+// DeleteUser removes an existing gateway-owned ocserv user.
+// @Summary Gateway ocserv user deletion
+// @Description Deletes an existing gateway-owned ocserv user.
+// @Tags Gateway
+// @Produce json
+// @Param Authorization header string true "Bearer GATEWAY_API_TOKEN"
+// @Param username path string true "Ocserv username"
+// @Success 200 {object} gatewayusecase.DeleteUserResponse
+// @Failure 400 {object} request.ErrorResponse
+// @Failure 401 {object} middlewares.Unauthorized
+// @Failure 404 {object} request.ErrorResponse
+// @Failure 500 {object} request.ErrorResponse
+// @Router /gateway/users/{username} [delete]
+func (ctl *Controller) DeleteUser(c *echo.Context) error {
+	result, err := ctl.usecase.DeleteUser(
+		c.Request().Context(),
+		c.Param("username"),
+	)
+
+	switch {
+	case errors.Is(err, gatewayusecase.ErrInvalidUsername):
+		return ctl.request.BadRequest(c, err)
+
+	case errors.Is(err, gatewayusecase.ErrUserNotFound):
+		return c.JSON(
+			http.StatusNotFound,
+			request.ErrorResponse{
+				Error:   []string{"user not found"},
+				Message: []string{},
+			},
+		)
+
+	case err != nil:
+		return c.JSON(
+			http.StatusInternalServerError,
+			request.ErrorResponse{
+				Error:   []string{"failed to delete gateway user"},
+				Message: []string{},
+			},
+		)
+
+	default:
+		return c.JSON(http.StatusOK, result)
+	}
+}

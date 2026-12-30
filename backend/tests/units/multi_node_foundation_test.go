@@ -328,6 +328,7 @@ func TestAgentModeRoutesAreConditional(t *testing.T) {
 				"POST /gateway/users",
 				"GET /gateway/users/:username/status",
 				"PATCH /gateway/users/:username/subscription",
+				"DELETE /gateway/users/:username",
 				"GET /systemd/status",
 				"POST /systemd/restart",
 				"POST /systemd/enable",

@@ -111,10 +111,44 @@ func (o *OcservOcctl) DisconnectSession(id string) (string, error) {
 
 // TerminateUser disconnects a user and invalidates session cookies.
 // Executes: occtl terminate user <username>
-func (o *OcservOcctl) TerminateUser(username string) (string, error) {
-	cmd := exec.Command(occtlExec, "terminate", "user", username)
+func (o *OcservOcctl) TerminateUser(
+	username string,
+) (string, error) {
+	cmd := exec.Command(
+		occtlExec,
+		"terminate",
+		"user",
+		username,
+	)
+
 	out, err := cmd.CombinedOutput()
-	return string(out), err
+
+	return normalizeTerminateUserResult(
+		username,
+		string(out),
+		err,
+	)
+}
+
+func normalizeTerminateUserResult(
+	username, output string,
+	err error,
+) (string, error) {
+	if err == nil {
+		return output, nil
+	}
+
+	// A user with no sessions to terminate is an
+	// already-completed operation. Do not swallow socket
+	// errors, other usernames, or extra diagnostics.
+	if strings.TrimSpace(output) == fmt.Sprintf(
+		"could not terminate user '%s'",
+		username,
+	) {
+		return output, nil
+	}
+
+	return output, err
 }
 
 // TerminateSession Disconnect ID and invalidate session cookies.

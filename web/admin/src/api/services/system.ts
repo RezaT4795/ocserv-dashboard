@@ -208,7 +208,7 @@ export async function deleteOcservAgent(id: number): Promise<void> {
 export async function getRuntimeStatus(): Promise<OcservRuntimeStatus> {
   if (isTestMode) return normalizeRuntimeStatus(await getMockRuntimeStatus());
 
-  const response = await api.system.systemdStatusGet({
+  const response = await api.serviceControl.systemdStatusGet({
     authorization: requireAuthorizationHeader(),
   });
   return normalizeRuntimeStatus(response.data as OcservRuntimeStatusResponse);
@@ -222,9 +222,9 @@ export async function runRuntimeAction(
   const request = { authorization: requireAuthorizationHeader() };
   const response =
     action === "enable"
-      ? await api.system.systemdEnablePost(request)
+      ? await api.serviceControl.systemdEnablePost(request)
       : action === "disable"
-        ? await api.system.systemdDisablePost(request)
-        : await api.system.systemdRestartPost(request);
+        ? await api.serviceControl.systemdDisablePost(request)
+        : await api.serviceControl.systemdRestartPost(request);
   return response.data;
 }

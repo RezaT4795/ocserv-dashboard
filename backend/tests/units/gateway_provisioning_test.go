@@ -11,9 +11,11 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/authz"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	gatewaycontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/gateway"
 	gatewayusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/gateway"
+	ocservuser "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/users"
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/middlewares"
 	"github.com/stretchr/testify/require"
 )
@@ -48,6 +50,15 @@ func (f *gatewayProvisioningFixture) Create(
 	account.ID = 42
 	f.created = account
 	return account, f.createErr
+}
+
+func (f *gatewayProvisioningFixture) UpdateSubscription(
+	context.Context,
+	authz.Principal,
+	uint,
+	ocservuser.SubscriptionUpdate,
+) (*models.OcservUser, error) {
+	return nil, errors.New("unexpected subscription update")
 }
 
 func newGatewayProvisioningFixture() *gatewayProvisioningFixture {

@@ -10,7 +10,9 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/authz"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
+	ocservuser "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/users"
 )
 
 const bytesInGiB int64 = 1 << 30
@@ -26,7 +28,17 @@ type GroupLookup interface {
 }
 
 type UserProvisioner interface {
-	Create(context.Context, *models.OcservUser) (*models.OcservUser, error)
+	Create(
+		context.Context,
+		*models.OcservUser,
+	) (*models.OcservUser, error)
+
+	UpdateSubscription(
+		context.Context,
+		authz.Principal,
+		uint,
+		ocservuser.SubscriptionUpdate,
+	) (*models.OcservUser, error)
 }
 
 type UserStatusLookup interface {

@@ -46,3 +46,13 @@ type UserStatusResponse struct {
 	RxBytes               int64              `json:"rx_bytes"`
 	TxBytes               int64              `json:"tx_bytes"`
 }
+
+type UpdateUserSubscriptionData struct {
+	TrafficLimitGB    *int    `json:"traffic_limit_gb" validate:"omitempty,min=1,max=100000"`
+	TrafficLimitBytes *int64  `json:"traffic_limit_bytes" validate:"omitempty,min=1,max=107374182400000"`
+	ExpireAt          *string `json:"expire_at" validate:"omitempty" example:"2027-01-31"`
+	Unlimited         bool    `json:"unlimited"`
+	ResetTrafficUsage bool    `json:"reset_traffic_usage"`
+	Activate          bool    `json:"activate"`
+	Group             *string `json:"group" validate:"omitempty,min=1,max=16"`
+}

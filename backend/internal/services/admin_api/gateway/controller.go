@@ -94,3 +94,64 @@ func (ctl *Controller) UserStatus(c *echo.Context) error {
 		return c.JSON(http.StatusOK, result)
 	}
 }
+
+// UpdateUserSubscription updates independent fields of a gateway-owned subscription.
+// @Summary Gateway ocserv user subscription update
+// @Description Updates traffic limit, expiry, usage reset, activation state, and group for a gateway-owned user.
+// @Tags Gateway
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer GATEWAY_API_TOKEN"
+// @Param username path string true "Ocserv username"
+// @Param request body gatewayusecase.UpdateUserSubscriptionData true "gateway user subscription update data"
+// @Success 200 {object} gatewayusecase.UserStatusResponse
+// @Failure 400 {object} request.ErrorResponse
+// @Failure 401 {object} middlewares.Unauthorized
+// @Failure 404 {object} request.ErrorResponse
+// @Failure 500 {object} request.ErrorResponse
+// @Router /gateway/users/{username}/subscription [patch]
+func (ctl *Controller) UpdateUserSubscription(
+	c *echo.Context,
+) error {
+	var input gatewayusecase.UpdateUserSubscriptionData
+
+	if err := ctl.request.DoValidate(c, &input); err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+
+	result, err := ctl.usecase.UpdateUserSubscription(
+		c.Request().Context(),
+		c.Param("username"),
+		input,
+	)
+
+	switch {
+	case errors.Is(err, gatewayusecase.ErrInvalidUsername),
+		errors.Is(err, gatewayusecase.ErrInvalidSubscription):
+
+		return ctl.request.BadRequest(c, err)
+
+	case errors.Is(err, gatewayusecase.ErrUserNotFound):
+
+		return c.JSON(
+			http.StatusNotFound,
+			request.ErrorResponse{
+				Error:   []string{"user not found"},
+				Message: []string{},
+			},
+		)
+
+	case err != nil:
+
+		return c.JSON(
+			http.StatusInternalServerError,
+			request.ErrorResponse{
+				Error:   []string{err.Error()},
+				Message: []string{},
+			},
+		)
+
+	default:
+		return c.JSON(http.StatusOK, result)
+	}
+}

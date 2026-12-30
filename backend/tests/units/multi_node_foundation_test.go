@@ -327,6 +327,7 @@ func TestAgentModeRoutesAreConditional(t *testing.T) {
 			for _, route := range []string{
 				"POST /gateway/users",
 				"GET /gateway/users/:username/status",
+				"PATCH /gateway/users/:username/subscription",
 				"GET /systemd/status",
 				"POST /systemd/restart",
 				"POST /systemd/enable",

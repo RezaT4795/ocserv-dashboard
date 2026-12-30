@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/authz"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	"gorm.io/gorm"
 )
@@ -21,33 +22,56 @@ func (u *Usecase) UserStatus(
 	ctx context.Context,
 	username string,
 ) (*UserStatusResponse, error) {
+	_, account, err := u.ownedUser(ctx, username)
+	if err != nil {
+		return nil, err
+	}
+
+	return u.buildUserStatus(ctx, account)
+}
+
+func (u *Usecase) ownedUser(
+	ctx context.Context,
+	username string,
+) (authz.Principal, *models.OcservUser, error) {
 	username = strings.TrimSpace(username)
 
 	if !gatewayUsername.MatchString(username) ||
 		username == "." || username == ".." {
-		return nil, ErrInvalidUsername
+		return authz.Principal{}, nil, ErrInvalidUsername
 	}
 
 	owner, err := u.owners.GetByUsername(ctx, u.ownerName)
 
 	if err != nil || owner == nil ||
 		owner.ID == 0 || owner.Superadmin {
-		return nil, ErrStatusUnavailable
+		return authz.Principal{}, nil, ErrStatusUnavailable
 	}
 
 	account, err := u.status.FindUser(ctx, username)
 
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrUserNotFound
+		return authz.Principal{}, nil, ErrUserNotFound
 	}
 
 	if err != nil || account == nil {
-		return nil, ErrStatusUnavailable
+		return authz.Principal{}, nil, ErrStatusUnavailable
 	}
 
 	if account.OwnerID != owner.ID {
-		return nil, ErrUserNotFound
+		return authz.Principal{}, nil, ErrUserNotFound
 	}
+
+	return authz.Principal{
+		UserID:   owner.ID,
+		Username: owner.Username,
+	}, account, nil
+}
+
+func (u *Usecase) buildUserStatus(
+	ctx context.Context,
+	account *models.OcservUser,
+) (*UserStatusResponse, error) {
 
 	rxBytes := int64(account.RunningRx)
 	txBytes := int64(account.RunningTx)

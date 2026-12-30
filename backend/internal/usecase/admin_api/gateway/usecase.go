@@ -29,10 +29,16 @@ type UserProvisioner interface {
 	Create(context.Context, *models.OcservUser) (*models.OcservUser, error)
 }
 
+type UserStatusLookup interface {
+	FindUser(context.Context, string) (*models.OcservUser, error)
+	CurrentMonthTotals(context.Context, uint, *time.Time) (int, int, error)
+}
+
 type Usecase struct {
 	owners    OwnerLookup
 	groups    GroupLookup
 	users     UserProvisioner
+	status    UserStatusLookup
 	ownerName string
 }
 
@@ -40,6 +46,7 @@ func New(
 	owners OwnerLookup,
 	groups GroupLookup,
 	users UserProvisioner,
+	status UserStatusLookup,
 	ownerName string,
 ) *Usecase {
 	ownerName = strings.TrimSpace(ownerName)
@@ -52,6 +59,7 @@ func New(
 		owners:    owners,
 		groups:    groups,
 		users:     users,
+		status:    status,
 		ownerName: ownerName,
 	}
 }

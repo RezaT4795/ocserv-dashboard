@@ -100,6 +100,7 @@ func (s *Service) registerUserRoutes(e *echo.Group) {
 func (s *Service) registerGatewayRoutes(e *echo.Group) {
 	g := e.Group("/gateway", s.gatewayAuthenticate)
 	g.POST("/users", s.gateway.CreateUser)
+	g.GET("/users/:username/status", s.gateway.UserStatus)
 }
 
 func (s *Service) registerOCCTLRoutes(e *echo.Group) {

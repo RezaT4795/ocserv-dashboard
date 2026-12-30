@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
@@ -49,4 +50,47 @@ func (ctl *Controller) CreateUser(c *echo.Context) error {
 	}
 
 	return c.JSON(http.StatusCreated, result)
+}
+
+// UserStatus returns the persisted access state and quota usage of a gateway user.
+// @Summary Gateway ocserv user status
+// @Description Returns access state, expiry, traffic limit, consumed traffic, and remaining traffic for a gateway-owned user.
+// @Tags Gateway
+// @Produce json
+// @Param Authorization header string true "Bearer GATEWAY_API_TOKEN"
+// @Param username path string true "Ocserv username"
+// @Success 200 {object} gatewayusecase.UserStatusResponse
+// @Failure 400 {object} request.ErrorResponse
+// @Failure 401 {object} middlewares.Unauthorized
+// @Failure 404 {object} request.ErrorResponse
+// @Failure 500 {object} request.ErrorResponse
+// @Router /gateway/users/{username}/status [get]
+func (ctl *Controller) UserStatus(c *echo.Context) error {
+	result, err := ctl.usecase.UserStatus(
+		c.Request().Context(),
+		c.Param("username"),
+	)
+
+	switch {
+	case errors.Is(err, gatewayusecase.ErrInvalidUsername):
+		return ctl.request.BadRequest(c, err)
+
+	case errors.Is(err, gatewayusecase.ErrUserNotFound):
+		return c.JSON(http.StatusNotFound, request.ErrorResponse{
+			Error:   []string{"user not found"},
+			Message: []string{},
+		})
+
+	case err != nil:
+		return c.JSON(
+			http.StatusInternalServerError,
+			request.ErrorResponse{
+				Error:   []string{"failed to retrieve gateway user status"},
+				Message: []string{},
+			},
+		)
+
+	default:
+		return c.JSON(http.StatusOK, result)
+	}
 }

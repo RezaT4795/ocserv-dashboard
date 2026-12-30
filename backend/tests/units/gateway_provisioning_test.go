@@ -68,7 +68,7 @@ func createGatewayRequest(
 ) *httptest.ResponseRecorder {
 	e := echo.New()
 
-	uc := gatewayusecase.New(f, f, f, "")
+	uc := gatewayusecase.New(f, f, f, nil, "")
 	controller := gatewaycontroller.New(uc)
 
 	e.Group(
@@ -315,7 +315,7 @@ func TestGatewayCreateUserRequiresRestrictedOwner(t *testing.T) {
 	}
 
 	f := newGatewayProvisioningFixture()
-	uc := gatewayusecase.New(f, f, f, "breeze")
+	uc := gatewayusecase.New(f, f, f, nil, "breeze")
 	date := "2027-01-31"
 
 	f.owner = &models.User{

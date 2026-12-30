@@ -18,6 +18,7 @@ import (
 	"github.com/mmtaee/ocserv-dashboard/backend/config"
 	ocservgroupconfig "github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/group"
 	ocservaccount "github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/user"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/platform/database"
 	platformocserv "github.com/mmtaee/ocserv-dashboard/backend/internal/platform/ocserv"
 	telegramclient "github.com/mmtaee/ocserv-dashboard/backend/internal/platform/telegram"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/repository"
@@ -95,6 +96,7 @@ func New(telegramRoutes, dockerMode bool) (*Service, error) {
 		userRepository,
 		groupRepository,
 		ocservUserUC,
+		repository.NewWorkerStatsRepository(database.GetConnection()),
 		os.Getenv("GATEWAY_API_OWNER"),
 	)
 	var telegramUC *telegramusecase.Usecase

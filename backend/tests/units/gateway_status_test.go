@@ -100,7 +100,7 @@ func gatewayStatusRequest(
 
 	p := f.provisioning
 
-	uc := gatewayusecase.New(p, p, p, f, "")
+	uc := gatewayusecase.New(p, p, p, f, "", nil, "")
 	controller := gatewaycontroller.New(uc)
 
 	e.Group(

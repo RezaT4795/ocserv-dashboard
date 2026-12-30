@@ -64,10 +64,13 @@ Class | Method | HTTP request | Description
 *CustomersApi* | [**customersSetupCiscoCertificateGet**](docs/CustomersApi.md#customerssetupciscocertificateget) | **GET** /customers/setup/cisco/certificate | Download Cisco setup certificate
 *CustomersApi* | [**customersSetupCiscoCertificateTokenGet**](docs/CustomersApi.md#customerssetupciscocertificatetokenget) | **GET** /customers/setup/cisco/certificate/{token} | Download Cisco setup certificate with signed token
 *CustomersApi* | [**customersSetupCiscoGet**](docs/CustomersApi.md#customerssetupciscoget) | **GET** /customers/setup/cisco | Build Cisco Secure Client setup data
+*CustomersApi* | [**customersSetupCiscoLaunchCertificateTokenGet**](docs/CustomersApi.md#customerssetupciscolaunchcertificatetokenget) | **GET** /customers/setup/cisco/launch/certificate/{token} | Launch Cisco certificate import
+*CustomersApi* | [**customersSetupCiscoLaunchConnectionTokenGet**](docs/CustomersApi.md#customerssetupciscolaunchconnectiontokenget) | **GET** /customers/setup/cisco/launch/connection/{token} | Launch Cisco connection creation
 *CustomersApi* | [**customersStatsGet**](docs/CustomersApi.md#customersstatsget) | **GET** /customers/stats | Customer traffic statistics
 *CustomersApi* | [**customersSummaryGet**](docs/CustomersApi.md#customerssummaryget) | **GET** /customers/summary | Customer account summary
 *CustomersApi* | [**customersTerminateSessionsPost**](docs/CustomersApi.md#customersterminatesessionspost) | **POST** /customers/terminate_sessions | Terminate all customer sessions
 *GatewayApi* | [**gatewayUsersPost**](docs/GatewayApi.md#gatewayuserspost) | **POST** /gateway/users | Gateway ocserv user creation
+*GatewayApi* | [**gatewayUsersUsernameCiscoSetupPost**](docs/GatewayApi.md#gatewayusersusernameciscosetuppost) | **POST** /gateway/users/{username}/cisco-setup | Gateway Cisco Secure Client setup
 *GatewayApi* | [**gatewayUsersUsernameDelete**](docs/GatewayApi.md#gatewayusersusernamedelete) | **DELETE** /gateway/users/{username} | Gateway ocserv user deletion
 *GatewayApi* | [**gatewayUsersUsernameStatusGet**](docs/GatewayApi.md#gatewayusersusernamestatusget) | **GET** /gateway/users/{username}/status | Gateway ocserv user status
 *GatewayApi* | [**gatewayUsersUsernameSubscriptionPatch**](docs/GatewayApi.md#gatewayusersusernamesubscriptionpatch) | **PATCH** /gateway/users/{username}/subscription | Gateway ocserv user subscription update
@@ -174,6 +177,7 @@ Class | Method | HTTP request | Description
  - [CustomerapiLoginData](docs/CustomerapiLoginData.md)
  - [CustomerapiLoginResponse](docs/CustomerapiLoginResponse.md)
  - [CustomerapiSummaryResponse](docs/CustomerapiSummaryResponse.md)
+ - [GatewayCiscoSetupResponse](docs/GatewayCiscoSetupResponse.md)
  - [GatewayCreateUserData](docs/GatewayCreateUserData.md)
  - [GatewayCreateUserResponse](docs/GatewayCreateUserResponse.md)
  - [GatewayDeleteUserResponse](docs/GatewayDeleteUserResponse.md)

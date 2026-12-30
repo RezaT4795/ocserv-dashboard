@@ -37,9 +37,12 @@ export interface BackupRestoreResponse {
 }
 export interface CustomerCiscoSetup {
     'certificate_import_uri'?: string;
+    'certificate_import_url'?: string;
     'certificate_password'?: string;
     'connection_create_uri'?: string;
+    'connection_create_url'?: string;
     'connection_name'?: string;
+    'expires_at'?: string;
     'server_address'?: string;
     'server_port'?: number;
 }
@@ -85,6 +88,17 @@ export interface CustomerapiLoginResponse {
 export interface CustomerapiSummaryResponse {
     'ocserv_user'?: CustomerCustomer;
     'usage'?: CustomerUsage;
+}
+export interface GatewayCiscoSetupResponse {
+    'certificate_import_uri'?: string;
+    'certificate_import_url'?: string;
+    'certificate_password'?: string;
+    'connection_create_uri'?: string;
+    'connection_create_url'?: string;
+    'connection_name'?: string;
+    'expires_at'?: string;
+    'server_address'?: string;
+    'server_port'?: number;
 }
 export interface GatewayCreateUserData {
     'description'?: string;
@@ -1828,6 +1842,74 @@ export const CustomersApiAxiosParamCreator = function (configuration?: Configura
         },
         /**
          * 
+         * @summary Launch Cisco certificate import
+         * @param {string} token Short-lived Cisco setup token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoLaunchCertificateTokenGet: async (token: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'token' is not null or undefined
+            assertParamExists('customersSetupCiscoLaunchCertificateTokenGet', 'token', token)
+            const localVarPath = `/customers/setup/cisco/launch/certificate/{token}`
+                .replace(`{${"token"}}`, encodeURIComponent(String(token)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Launch Cisco connection creation
+         * @param {string} token Short-lived Cisco setup token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoLaunchConnectionTokenGet: async (token: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'token' is not null or undefined
+            assertParamExists('customersSetupCiscoLaunchConnectionTokenGet', 'token', token)
+            const localVarPath = `/customers/setup/cisco/launch/connection/{token}`
+                .replace(`{${"token"}}`, encodeURIComponent(String(token)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Customer traffic statistics
          * @param {string} authorization Bearer TOKEN
          * @param {string} [dateStart] Start date
@@ -2096,6 +2178,32 @@ export const CustomersApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Launch Cisco certificate import
+         * @param {string} token Short-lived Cisco setup token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async customersSetupCiscoLaunchCertificateTokenGet(token: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.customersSetupCiscoLaunchCertificateTokenGet(token, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CustomersApi.customersSetupCiscoLaunchCertificateTokenGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Launch Cisco connection creation
+         * @param {string} token Short-lived Cisco setup token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async customersSetupCiscoLaunchConnectionTokenGet(token: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.customersSetupCiscoLaunchConnectionTokenGet(token, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CustomersApi.customersSetupCiscoLaunchConnectionTokenGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Customer traffic statistics
          * @param {string} authorization Bearer TOKEN
          * @param {string} [dateStart] Start date
@@ -2246,6 +2354,26 @@ export const CustomersApiFactory = function (configuration?: Configuration, base
         },
         /**
          * 
+         * @summary Launch Cisco certificate import
+         * @param {CustomersApiCustomersSetupCiscoLaunchCertificateTokenGetRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoLaunchCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoLaunchCertificateTokenGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.customersSetupCiscoLaunchCertificateTokenGet(requestParameters.token, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Launch Cisco connection creation
+         * @param {CustomersApiCustomersSetupCiscoLaunchConnectionTokenGetRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoLaunchConnectionTokenGet(requestParameters: CustomersApiCustomersSetupCiscoLaunchConnectionTokenGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.customersSetupCiscoLaunchConnectionTokenGet(requestParameters.token, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Customer traffic statistics
          * @param {CustomersApiCustomersStatsGetRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -2370,6 +2498,24 @@ export interface CustomersApiInterface {
      * @throws {RequiredError}
      */
     customersSetupCiscoGet(requestParameters: CustomersApiCustomersSetupCiscoGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<CustomerCiscoSetup>;
+
+    /**
+     * 
+     * @summary Launch Cisco certificate import
+     * @param {CustomersApiCustomersSetupCiscoLaunchCertificateTokenGetRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    customersSetupCiscoLaunchCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoLaunchCertificateTokenGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<void>;
+
+    /**
+     * 
+     * @summary Launch Cisco connection creation
+     * @param {CustomersApiCustomersSetupCiscoLaunchConnectionTokenGetRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    customersSetupCiscoLaunchConnectionTokenGet(requestParameters: CustomersApiCustomersSetupCiscoLaunchConnectionTokenGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<void>;
 
     /**
      * 
@@ -2536,6 +2682,26 @@ export interface CustomersApiCustomersSetupCiscoGetRequest {
 }
 
 /**
+ * Request parameters for customersSetupCiscoLaunchCertificateTokenGet operation in CustomersApi.
+ */
+export interface CustomersApiCustomersSetupCiscoLaunchCertificateTokenGetRequest {
+    /**
+     * Short-lived Cisco setup token
+     */
+    readonly token: string
+}
+
+/**
+ * Request parameters for customersSetupCiscoLaunchConnectionTokenGet operation in CustomersApi.
+ */
+export interface CustomersApiCustomersSetupCiscoLaunchConnectionTokenGetRequest {
+    /**
+     * Short-lived Cisco setup token
+     */
+    readonly token: string
+}
+
+/**
  * Request parameters for customersStatsGet operation in CustomersApi.
  */
 export interface CustomersApiCustomersStatsGetRequest {
@@ -2691,6 +2857,28 @@ export class CustomersApi extends BaseAPI implements CustomersApiInterface {
 
     /**
      * 
+     * @summary Launch Cisco certificate import
+     * @param {CustomersApiCustomersSetupCiscoLaunchCertificateTokenGetRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public customersSetupCiscoLaunchCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoLaunchCertificateTokenGetRequest, options?: RawAxiosRequestConfig) {
+        return CustomersApiFp(this.configuration).customersSetupCiscoLaunchCertificateTokenGet(requestParameters.token, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Launch Cisco connection creation
+     * @param {CustomersApiCustomersSetupCiscoLaunchConnectionTokenGetRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public customersSetupCiscoLaunchConnectionTokenGet(requestParameters: CustomersApiCustomersSetupCiscoLaunchConnectionTokenGetRequest, options?: RawAxiosRequestConfig) {
+        return CustomersApiFp(this.configuration).customersSetupCiscoLaunchConnectionTokenGet(requestParameters.token, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary Customer traffic statistics
      * @param {CustomersApiCustomersStatsGetRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -2766,6 +2954,46 @@ export const GatewayApiAxiosParamCreator = function (configuration?: Configurati
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(request, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Returns signed Cisco setup links for an active gateway-owned user.
+         * @summary Gateway Cisco Secure Client setup
+         * @param {string} authorization Bearer GATEWAY_API_TOKEN
+         * @param {string} username Ocserv username
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        gatewayUsersUsernameCiscoSetupPost: async (authorization: string, username: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'authorization' is not null or undefined
+            assertParamExists('gatewayUsersUsernameCiscoSetupPost', 'authorization', authorization)
+            // verify required parameter 'username' is not null or undefined
+            assertParamExists('gatewayUsersUsernameCiscoSetupPost', 'username', username)
+            const localVarPath = `/gateway/users/{username}/cisco-setup`
+                .replace(`{${"username"}}`, encodeURIComponent(String(username)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            if (authorization != null) {
+                localVarHeaderParameter['Authorization'] = String(authorization);
+            }
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -2922,6 +3150,20 @@ export const GatewayApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Returns signed Cisco setup links for an active gateway-owned user.
+         * @summary Gateway Cisco Secure Client setup
+         * @param {string} authorization Bearer GATEWAY_API_TOKEN
+         * @param {string} username Ocserv username
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async gatewayUsersUsernameCiscoSetupPost(authorization: string, username: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<GatewayCiscoSetupResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.gatewayUsersUsernameCiscoSetupPost(authorization, username, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['GatewayApi.gatewayUsersUsernameCiscoSetupPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Deletes an existing gateway-owned ocserv user.
          * @summary Gateway ocserv user deletion
          * @param {string} authorization Bearer GATEWAY_API_TOKEN
@@ -2984,6 +3226,16 @@ export const GatewayApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.gatewayUsersPost(requestParameters.authorization, requestParameters.request, options).then((request) => request(axios, basePath));
         },
         /**
+         * Returns signed Cisco setup links for an active gateway-owned user.
+         * @summary Gateway Cisco Secure Client setup
+         * @param {GatewayApiGatewayUsersUsernameCiscoSetupPostRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        gatewayUsersUsernameCiscoSetupPost(requestParameters: GatewayApiGatewayUsersUsernameCiscoSetupPostRequest, options?: RawAxiosRequestConfig): AxiosPromise<GatewayCiscoSetupResponse> {
+            return localVarFp.gatewayUsersUsernameCiscoSetupPost(requestParameters.authorization, requestParameters.username, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Deletes an existing gateway-owned ocserv user.
          * @summary Gateway ocserv user deletion
          * @param {GatewayApiGatewayUsersUsernameDeleteRequest} requestParameters Request parameters.
@@ -3030,6 +3282,15 @@ export interface GatewayApiInterface {
     gatewayUsersPost(requestParameters: GatewayApiGatewayUsersPostRequest, options?: RawAxiosRequestConfig): AxiosPromise<GatewayCreateUserResponse>;
 
     /**
+     * Returns signed Cisco setup links for an active gateway-owned user.
+     * @summary Gateway Cisco Secure Client setup
+     * @param {GatewayApiGatewayUsersUsernameCiscoSetupPostRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    gatewayUsersUsernameCiscoSetupPost(requestParameters: GatewayApiGatewayUsersUsernameCiscoSetupPostRequest, options?: RawAxiosRequestConfig): AxiosPromise<GatewayCiscoSetupResponse>;
+
+    /**
      * Deletes an existing gateway-owned ocserv user.
      * @summary Gateway ocserv user deletion
      * @param {GatewayApiGatewayUsersUsernameDeleteRequest} requestParameters Request parameters.
@@ -3071,6 +3332,21 @@ export interface GatewayApiGatewayUsersPostRequest {
      * gateway user create data
      */
     readonly request: GatewayCreateUserData
+}
+
+/**
+ * Request parameters for gatewayUsersUsernameCiscoSetupPost operation in GatewayApi.
+ */
+export interface GatewayApiGatewayUsersUsernameCiscoSetupPostRequest {
+    /**
+     * Bearer GATEWAY_API_TOKEN
+     */
+    readonly authorization: string
+
+    /**
+     * Ocserv username
+     */
+    readonly username: string
 }
 
 /**
@@ -3136,6 +3412,17 @@ export class GatewayApi extends BaseAPI implements GatewayApiInterface {
      */
     public gatewayUsersPost(requestParameters: GatewayApiGatewayUsersPostRequest, options?: RawAxiosRequestConfig) {
         return GatewayApiFp(this.configuration).gatewayUsersPost(requestParameters.authorization, requestParameters.request, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Returns signed Cisco setup links for an active gateway-owned user.
+     * @summary Gateway Cisco Secure Client setup
+     * @param {GatewayApiGatewayUsersUsernameCiscoSetupPostRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public gatewayUsersUsernameCiscoSetupPost(requestParameters: GatewayApiGatewayUsersUsernameCiscoSetupPostRequest, options?: RawAxiosRequestConfig) {
+        return GatewayApiFp(this.configuration).gatewayUsersUsernameCiscoSetupPost(requestParameters.authorization, requestParameters.username, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

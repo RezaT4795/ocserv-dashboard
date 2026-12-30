@@ -7,11 +7,33 @@ import (
 
 func (s *Service) Register(e *echo.Group) {
 	public := e.Group("/customers")
-	public.POST("/login", s.controller.Login, middlewares.RateLimitMiddleware(2, "m", 5))
+
 	public.GET(
 		"/setup/cisco/certificate/:token",
 		s.controller.DownloadCiscoSetupCertificateByToken,
 		middlewares.RateLimitMiddleware(10, "m", 20),
+	)
+
+	public.GET(
+		"/setup/cisco/launch/certificate/:token",
+		s.controller.LaunchCiscoCertificateImport,
+		middlewares.RateLimitMiddleware(10, "m", 20),
+	)
+
+	public.GET(
+		"/setup/cisco/launch/connection/:token",
+		s.controller.LaunchCiscoConnectionCreate,
+		middlewares.RateLimitMiddleware(10, "m", 20),
+	)
+
+	if !s.customerAPIEnabled {
+		return
+	}
+
+	public.POST(
+		"/login",
+		s.controller.Login,
+		middlewares.RateLimitMiddleware(2, "m", 5),
 	)
 
 	g := e.Group("/customers", s.authenticate)

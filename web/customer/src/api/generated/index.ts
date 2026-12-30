@@ -86,9 +86,12 @@ export interface OnlineUserSession {
 }
 export interface CiscoSetup {
   certificate_import_uri?: string;
+  certificate_import_url?: string;
   certificate_password?: string;
   connection_create_uri?: string;
+  connection_create_url?: string;
   connection_name?: string;
+  expires_at?: string;
   server_address?: string;
   server_port?: number;
 }

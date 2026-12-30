@@ -93,8 +93,7 @@ func (ctl *CustomerController) DownloadCertificate(c *echo.Context) error {
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
-	c.Response().Header().Set(echo.HeaderContentType, "application/x-pkcs12")
-	return c.Attachment(path, username+".p12")
+	return request.CertificateAttachment(c, path, username)
 }
 
 // @Summary Disconnect all customer sessions
@@ -273,11 +272,7 @@ func (ctl *CustomerController) DownloadCiscoSetupCertificate(c *echo.Context) er
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
-	c.Response().Header().Set(echo.HeaderContentType, "application/x-pkcs12")
-	c.Response().Header().Set(echo.HeaderCacheControl, "no-store")
-	c.Response().Header().Set("Pragma", "no-cache")
-	c.Response().Header().Set("X-Content-Type-Options", "nosniff")
-	return c.Attachment(path, username+".p12")
+	return request.CertificateAttachment(c, path, username)
 }
 
 // @Summary Download Cisco setup certificate with signed token
@@ -316,12 +311,7 @@ func (ctl *CustomerController) DownloadCiscoSetupCertificateByToken(
 		return ctl.request.BadRequest(c, err)
 	}
 
-	c.Response().Header().Set(
-		echo.HeaderContentType,
-		"application/x-pkcs12",
-	)
-
-	return c.Attachment(path, username+".p12")
+	return request.CertificateAttachment(c, path, username)
 }
 
 func customerUsername(c *echo.Context) (string, error) {

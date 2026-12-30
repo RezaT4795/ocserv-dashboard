@@ -107,6 +107,7 @@ func (s *Service) registerGatewayRoutes(e *echo.Group) {
 	)
 
 	g.DELETE("/users/:username", s.gateway.DeleteUser)
+	g.POST("/users/:username/cisco-setup", s.gateway.CiscoSetup)
 }
 
 func (s *Service) registerOCCTLRoutes(e *echo.Group) {

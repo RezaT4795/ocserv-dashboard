@@ -11,8 +11,9 @@ import (
 )
 
 type Service struct {
-	controller   *CustomerController
-	authenticate echo.MiddlewareFunc
+	controller         *CustomerController
+	authenticate       echo.MiddlewareFunc
+	customerAPIEnabled bool
 }
 
 func (s *Service) ServiceName() string { return "customer-api" }
@@ -26,7 +27,19 @@ func New(cfg *config.Config) *Service {
 		cfg.SecretKey,
 		ocservaccount.NewOcservUser(),
 	)
-	return &Service{controller: newCustomerController(usecase), authenticate: AuthMiddleware(usecase)}
+	return NewWithUsecase(usecase, cfg.CustomerAPIEnabled)
+}
+
+// NewWithUsecase wires the customer routes to an existing dependency graph.
+func NewWithUsecase(
+	usecase *customerusecase.Usecase,
+	customerAPIEnabled bool,
+) *Service {
+	return &Service{
+		controller:         newCustomerController(usecase),
+		authenticate:       AuthMiddleware(usecase),
+		customerAPIEnabled: customerAPIEnabled,
+	}
 }
 
 // AuthMiddleware authenticates customer JWT bearer tokens.

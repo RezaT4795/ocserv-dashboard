@@ -96,8 +96,12 @@ func New(telegramRoutes, dockerMode bool) (*Service, error) {
 		userRepository,
 		groupRepository,
 		ocservUserUC,
-		repository.NewWorkerStatsRepository(database.GetConnection()),
+		repository.NewWorkerStatsRepository(
+			database.GetConnection(),
+		),
 		os.Getenv("GATEWAY_API_OWNER"),
+		repository.NewSystemRepository(),
+		cfg.SecretKey,
 	)
 	var telegramUC *telegramusecase.Usecase
 	var telegram *telegramcontroller.Controller

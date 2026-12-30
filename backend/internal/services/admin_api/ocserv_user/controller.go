@@ -457,8 +457,7 @@ func (ctl *Controller) DownloadCertificate(c *echo.Context) error {
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
-	c.Response().Header().Set(echo.HeaderContentType, "application/x-pkcs12")
-	return c.Attachment(path, username+".p12")
+	return request.CertificateAttachment(c, path, username)
 }
 
 // SessionLogs returns an Ocserv user's session logs. @Summary Ocserv User session logs

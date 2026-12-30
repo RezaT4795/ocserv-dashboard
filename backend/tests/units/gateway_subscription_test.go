@@ -176,7 +176,7 @@ func subscriptionFixture() (
 		f.provisioning,
 		users,
 		repo,
-		"",
+		"", nil, "",
 	)
 
 	controller := gatewaycontroller.New(uc)

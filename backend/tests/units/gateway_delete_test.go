@@ -181,7 +181,7 @@ func deletionFixture() (
 		f.provisioning,
 		users,
 		repo,
-		"",
+		"", nil, "",
 	)
 
 	controller := gatewaycontroller.New(uc)

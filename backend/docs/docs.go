@@ -721,6 +721,92 @@ const docTemplate = `{
                 }
             }
         },
+        "/customers/setup/cisco/launch/certificate/{token}": {
+            "get": {
+                "produces": [
+                    "text/html"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Launch Cisco certificate import",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Short-lived Cisco setup token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Found"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/request.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/middlewares.Unauthorized"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/middlewares.TooManyRequests"
+                        }
+                    }
+                }
+            }
+        },
+        "/customers/setup/cisco/launch/connection/{token}": {
+            "get": {
+                "produces": [
+                    "text/html"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Launch Cisco connection creation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Short-lived Cisco setup token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Found"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/request.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/middlewares.Unauthorized"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/middlewares.TooManyRequests"
+                        }
+                    }
+                }
+            }
+        },
         "/customers/stats": {
             "get": {
                 "tags": [
@@ -912,6 +998,66 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/gateway.DeleteUserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/request.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/middlewares.Unauthorized"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/request.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/request.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/gateway/users/{username}/cisco-setup": {
+            "post": {
+                "description": "Returns signed Cisco setup links for an active gateway-owned user.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Gateway"
+                ],
+                "summary": "Gateway Cisco Secure Client setup",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer GATEWAY_API_TOKEN",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Ocserv username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/gateway.CiscoSetupResponse"
                         }
                     },
                     "400": {
@@ -4797,13 +4943,22 @@ const docTemplate = `{
                 "certificate_import_uri": {
                     "type": "string"
                 },
+                "certificate_import_url": {
+                    "type": "string"
+                },
                 "certificate_password": {
                     "type": "string"
                 },
                 "connection_create_uri": {
                     "type": "string"
                 },
+                "connection_create_url": {
+                    "type": "string"
+                },
                 "connection_name": {
+                    "type": "string"
+                },
+                "expires_at": {
                     "type": "string"
                 },
                 "server_address": {
@@ -4951,6 +5106,38 @@ const docTemplate = `{
                 },
                 "usage": {
                     "$ref": "#/definitions/customer.Usage"
+                }
+            }
+        },
+        "gateway.CiscoSetupResponse": {
+            "type": "object",
+            "properties": {
+                "certificate_import_uri": {
+                    "type": "string"
+                },
+                "certificate_import_url": {
+                    "type": "string"
+                },
+                "certificate_password": {
+                    "type": "string"
+                },
+                "connection_create_uri": {
+                    "type": "string"
+                },
+                "connection_create_url": {
+                    "type": "string"
+                },
+                "connection_name": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "server_address": {
+                    "type": "string"
+                },
+                "server_port": {
+                    "type": "integer"
                 }
             }
         },

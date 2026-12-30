@@ -68,7 +68,8 @@ func serve() error {
 		return err
 	}
 	registrars := []httpserver.RouteRegistrar{admin}
-	if cfg.CustomerAPIEnabled {
+	if cfg.CustomerAPIEnabled ||
+		strings.TrimSpace(os.Getenv("GATEWAY_API_TOKEN")) != "" {
 		registrars = append(registrars, customerapi.New(cfg))
 	}
 	apiServer := httpserver.New(cfg, registrars...)

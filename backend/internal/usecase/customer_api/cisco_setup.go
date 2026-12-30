@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
+	ocservuser "github.com/mmtaee/ocserv-dashboard/backend/internal/ocserv/user"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/cisco"
 )
 
@@ -35,11 +37,14 @@ func (u *Usecase) CiscoSetup(
 
 	return &CiscoSetup{
 		CertificateImportURI: setup.CertificateImportURI,
+		CertificateImportURL: setup.CertificateImportURL,
 		ConnectionCreateURI:  setup.ConnectionCreateURI,
+		ConnectionCreateURL:  setup.ConnectionCreateURL,
 		CertificatePassword:  setup.CertificatePassword,
 		ConnectionName:       setup.ConnectionName,
 		ServerAddress:        setup.ServerAddress,
 		ServerPort:           setup.ServerPort,
+		ExpiresAt:            setup.ExpiresAt,
 	}, nil
 }
 
@@ -47,23 +52,9 @@ func (u *Usecase) CiscoCertificatePathByToken(
 	ctx context.Context,
 	token string,
 ) (string, string, error) {
-	now := u.now()
-
-	claims, err := cisco.ParseCertificateToken(
-		token,
-		now,
-		u.secretKey,
-	)
+	account, err := u.ciscoAccountByToken(ctx, token)
 	if err != nil {
 		return "", "", err
-	}
-
-	account, err := u.user(ctx, claims.Username)
-
-	if err != nil ||
-		!cisco.AccountAvailable(account, now) ||
-		account.ID != claims.UserID {
-		return "", "", cisco.ErrInvalidToken
 	}
 
 	if u.certificates == nil {
@@ -86,4 +77,68 @@ func (u *Usecase) CiscoCertificatePathByToken(
 	}
 
 	return path, account.Username, nil
+}
+
+func (u *Usecase) ciscoAccountByToken(
+	ctx context.Context,
+	token string,
+) (*models.OcservUser, error) {
+	now := u.now()
+
+	claims, err := cisco.ParseCertificateToken(
+		token,
+		now,
+		u.secretKey,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	account, err := u.user(ctx, claims.Username)
+	if err != nil ||
+		!cisco.AccountAvailable(account, now) ||
+		account.ID != claims.UserID {
+		return nil, cisco.ErrInvalidToken
+	}
+
+	return account, nil
+}
+
+func (u *Usecase) CiscoCertificateImportURI(
+	ctx context.Context,
+	token string,
+	publicBaseURL string,
+) (string, error) {
+	if _, err := u.ciscoAccountByToken(ctx, token); err != nil {
+		return "", err
+	}
+
+	return cisco.BuildCertificateImportURI(
+		publicBaseURL,
+		token,
+	)
+}
+
+func (u *Usecase) CiscoConnectionCreateURI(
+	ctx context.Context,
+	token string,
+) (string, error) {
+	account, err := u.ciscoAccountByToken(ctx, token)
+	if err != nil {
+		return "", err
+	}
+
+	system, err := u.systems.System(ctx)
+	if err != nil || system == nil {
+		return "", errors.New(
+			"failed to load client profile settings",
+		)
+	}
+
+	return ocservuser.BuildAnyConnectCreateURI(
+		system.ClientProfileConnectionName,
+		system.ClientProfileServerAddress,
+		system.ClientProfileServerPort,
+		account.Username,
+	)
 }

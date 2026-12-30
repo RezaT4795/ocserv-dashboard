@@ -12,11 +12,17 @@ import (
 
 const CertificateTokenTTL = 10 * time.Minute
 
-const certificateDownloadPath = "/api/customers/setup/cisco/certificate/"
+const (
+	certificateDownloadPath = "/api/customers/setup/cisco/certificate/"
+	certificateLaunchPath   = "/api/customers/setup/cisco/launch/certificate/"
+	connectionLaunchPath    = "/api/customers/setup/cisco/launch/connection/"
+)
 
 type Setup struct {
 	CertificateImportURI string
+	CertificateImportURL string
 	ConnectionCreateURI  string
+	ConnectionCreateURL  string
 	CertificatePassword  string
 	ConnectionName       string
 	ServerAddress        string
@@ -97,9 +103,29 @@ func BuildSetup(
 		return Setup{}, err
 	}
 
+	certificateLaunchURL, err := buildPublicSetupURL(
+		publicBaseURL,
+		certificateLaunchPath,
+		token,
+	)
+	if err != nil {
+		return Setup{}, err
+	}
+
+	connectionLaunchURL, err := buildPublicSetupURL(
+		publicBaseURL,
+		connectionLaunchPath,
+		token,
+	)
+	if err != nil {
+		return Setup{}, err
+	}
+
 	return Setup{
 		CertificateImportURI: certificateURI,
+		CertificateImportURL: certificateLaunchURL,
 		ConnectionCreateURI:  connectionURI,
+		ConnectionCreateURL:  connectionLaunchURL,
 		CertificatePassword:  account.Password,
 		ConnectionName:       connectionName,
 		ServerAddress:        serverAddress,
@@ -110,6 +136,23 @@ func BuildSetup(
 
 func BuildCertificateImportURI(
 	publicBaseURL string,
+	token string,
+) (string, error) {
+	downloadURL, err := buildPublicSetupURL(
+		publicBaseURL,
+		certificateDownloadPath,
+		token,
+	)
+	if err != nil {
+		return "", err
+	}
+
+	return ocservuser.BuildAnyConnectImportURI(downloadURL)
+}
+
+func buildPublicSetupURL(
+	publicBaseURL string,
+	path string,
 	token string,
 ) (string, error) {
 	base, err := url.Parse(strings.TrimSpace(publicBaseURL))
@@ -127,9 +170,7 @@ func BuildCertificateImportURI(
 		)
 	}
 
-	return ocservuser.BuildAnyConnectImportURI(
-		strings.TrimRight(base.String(), "/") +
-			certificateDownloadPath +
-			url.PathEscape(token),
-	)
+	return strings.TrimRight(base.String(), "/") +
+		path +
+		url.PathEscape(token), nil
 }

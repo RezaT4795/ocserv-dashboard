@@ -89,10 +89,13 @@ type Activities struct {
 }
 
 type CiscoSetup struct {
-	CertificateImportURI string `json:"certificate_import_uri"`
-	ConnectionCreateURI  string `json:"connection_create_uri"`
-	CertificatePassword  string `json:"certificate_password"`
-	ConnectionName       string `json:"connection_name"`
-	ServerAddress        string `json:"server_address"`
-	ServerPort           int    `json:"server_port"`
+	CertificateImportURI string    `json:"certificate_import_uri"`
+	CertificateImportURL string    `json:"certificate_import_url"`
+	ConnectionCreateURI  string    `json:"connection_create_uri"`
+	ConnectionCreateURL  string    `json:"connection_create_url"`
+	CertificatePassword  string    `json:"certificate_password"`
+	ConnectionName       string    `json:"connection_name"`
+	ServerAddress        string    `json:"server_address"`
+	ServerPort           int       `json:"server_port"`
+	ExpiresAt            time.Time `json:"expires_at"`
 }

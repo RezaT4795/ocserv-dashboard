@@ -48,12 +48,18 @@ type UserStatusLookup interface {
 	CurrentMonthTotals(context.Context, uint, *time.Time) (int, int, error)
 }
 
+type SystemLookup interface {
+	System(context.Context) (*models.System, error)
+}
+
 type Usecase struct {
 	owners    OwnerLookup
 	groups    GroupLookup
 	users     UserProvisioner
 	status    UserStatusLookup
 	ownerName string
+	systems   SystemLookup
+	secretKey string
 }
 
 func New(
@@ -62,6 +68,8 @@ func New(
 	users UserProvisioner,
 	status UserStatusLookup,
 	ownerName string,
+	systems SystemLookup,
+	secretKey string,
 ) *Usecase {
 	ownerName = strings.TrimSpace(ownerName)
 
@@ -75,6 +83,8 @@ func New(
 		users:     users,
 		status:    status,
 		ownerName: ownerName,
+		systems:   systems,
+		secretKey: secretKey,
 	}
 }
 

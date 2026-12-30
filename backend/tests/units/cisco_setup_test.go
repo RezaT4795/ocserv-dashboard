@@ -358,9 +358,10 @@ func TestCiscoCustomerAuthenticatedDownloadDoesNotCreateForInactiveAccount(
 func TestCiscoCustomerCertificateRouteAuthentication(t *testing.T) {
 	e := echo.New()
 
-	customerapi.New(
-		&config.Config{SecretKey: "secret"},
-	).Register(e.Group("/api"))
+	customerapi.New(&config.Config{
+		SecretKey:          "secret",
+		CustomerAPIEnabled: true,
+	}).Register(e.Group("/api"))
 
 	for _, path := range []string{
 		"/api/customers/setup/cisco",

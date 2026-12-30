@@ -17,6 +17,7 @@ import {
   SystemRestoreApi,
   SystemUserApi,
   SystemUsersApi,
+  ServiceControlApi,
 } from "@/api/generated";
 
 type GeneratedApiConstructor<T> = new (
@@ -44,6 +45,7 @@ export const api = {
   users: createGeneratedApi(OcservUsersApi),
   reports: createGeneratedApi(ReportApi),
   system: createGeneratedApi(SystemApi),
+  serviceControl: createGeneratedApi(ServiceControlApi),
   backup: createGeneratedApi(SystemBackupApi),
   restore: createGeneratedApi(SystemRestoreApi),
   systemUser: createGeneratedApi(SystemUserApi),

@@ -10,9 +10,9 @@ import type {
   ModelsOcservAgent,
   OcservAgentCreateInput,
   OcservAgentUpdateInput,
-  RuntimeActionResponse,
   RuntimeOcservConfig,
-  RuntimeStatusResponse,
+  ServicecontrolActionResponse,
+  ServicecontrolStatusResponse,
 } from "@/api/generated";
 import {
   cloneMock,
@@ -56,7 +56,7 @@ export type OcservAgent = ModelsOcservAgent;
 export type OcservAgentCreate = OcservAgentCreateInput;
 export type OcservAgentUpdate = OcservAgentUpdateInput;
 
-export type OcservRuntimeActionResult = RuntimeActionResponse;
+export type OcservRuntimeActionResult = ServicecontrolActionResponse;
 export const OcservRuntimeAction = {
   Restart: "restart",
   Enable: "enable",
@@ -64,7 +64,7 @@ export const OcservRuntimeAction = {
 } as const;
 export type OcservRuntimeAction =
   (typeof OcservRuntimeAction)[keyof typeof OcservRuntimeAction];
-export type OcservRuntimeStatusResponse = RuntimeStatusResponse & {
+export type OcservRuntimeStatusResponse = ServicecontrolStatusResponse & {
   allowed_actions?: OcservRuntimeAction[] | null;
 };
 export type OcservRuntimeStatus = OcservRuntimeStatusResponse & {

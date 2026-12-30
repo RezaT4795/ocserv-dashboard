@@ -10,6 +10,7 @@ func (s *Service) Register(e *echo.Group) {
 	s.registerSystemRoutes(e)
 	s.registerGroupRoutes(e)
 	s.registerUserRoutes(e)
+	s.registerGatewayRoutes(e)
 	s.registerOCCTLRoutes(e)
 	s.registerDashboardRoutes(e)
 	s.registerBackupRoutes(e)
@@ -94,6 +95,11 @@ func (s *Service) registerUserRoutes(e *echo.Group) {
 	g.GET("/:id/statistics", s.users.Statistics)
 	g.GET("/ocpasswd", s.users.OcpasswdUsers, middlewares.SuperadminPermission())
 	g.POST("/ocpasswd/sync", s.users.SyncToDB, middlewares.SuperadminPermission())
+}
+
+func (s *Service) registerGatewayRoutes(e *echo.Group) {
+	g := e.Group("/gateway", s.gatewayAuthenticate)
+	g.POST("/users", s.gateway.CreateUser)
 }
 
 func (s *Service) registerOCCTLRoutes(e *echo.Group) {

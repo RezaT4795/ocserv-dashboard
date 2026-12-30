@@ -24,6 +24,7 @@ import (
 	authcontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/auth"
 	backupcontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/backup"
 	dashboardcontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/dashboard"
+	gatewaycontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/gateway"
 	occtlcontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/occtl"
 	agentcontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/ocserv_agent"
 	groupcontroller "github.com/mmtaee/ocserv-dashboard/backend/internal/services/admin_api/ocserv_group"
@@ -37,6 +38,7 @@ import (
 	authusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/auth"
 	backupusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/backup"
 	dashboardusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/dashboard"
+	gatewayusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/gateway"
 	groupusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/groups"
 	occtlusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/occtl"
 	reportusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/reports"
@@ -51,21 +53,23 @@ import (
 )
 
 type Service struct {
-	agentNode      bool
-	agents         *agentcontroller.Controller
-	auth           *authcontroller.Controller
-	authenticate   echo.MiddlewareFunc
-	backup         *backupcontroller.Controller
-	dashboard      *dashboardcontroller.Controller
-	occtl          *occtlcontroller.Controller
-	groups         *groupcontroller.Controller
-	users          *usercontroller.Controller
-	reports        *reportcontroller.Controller
-	serviceControl *servicecontrolcontroller.Controller
-	system         *systemcontroller.Controller
-	runtime        *runtimecontroller.Controller
-	telegram       *telegramcontroller.Controller
-	telegramRoutes bool
+	agentNode           bool
+	agents              *agentcontroller.Controller
+	auth                *authcontroller.Controller
+	authenticate        echo.MiddlewareFunc
+	backup              *backupcontroller.Controller
+	dashboard           *dashboardcontroller.Controller
+	occtl               *occtlcontroller.Controller
+	groups              *groupcontroller.Controller
+	gateway             *gatewaycontroller.Controller
+	gatewayAuthenticate echo.MiddlewareFunc
+	users               *usercontroller.Controller
+	reports             *reportcontroller.Controller
+	serviceControl      *servicecontrolcontroller.Controller
+	system              *systemcontroller.Controller
+	runtime             *runtimecontroller.Controller
+	telegram            *telegramcontroller.Controller
+	telegramRoutes      bool
 }
 
 func (s *Service) ServiceName() string { return "admin-api" }
@@ -79,10 +83,19 @@ func New(telegramRoutes, dockerMode bool) (*Service, error) {
 	occtlUC := occtlusecase.New(platformocserv.NewClient())
 	reportUC := reportusecase.New(repository.NewtReportRepository(), occtlUC)
 	ocservUserUC := userusecase.New(repository.NewtOcservUserRepository(), accountStore, occtlUC, reportUC)
+	groupRepository := repository.NewOcservGroupRepository()
+
 	ocservGroupUC := groupusecase.New(
-		repository.NewOcservGroupRepository(),
+		groupRepository,
 		ocservgroupconfig.NewOcservGroup(),
 		occtlUC,
+	)
+
+	gatewayUC := gatewayusecase.New(
+		userRepository,
+		groupRepository,
+		ocservUserUC,
+		os.Getenv("GATEWAY_API_OWNER"),
 	)
 	var telegramUC *telegramusecase.Usecase
 	var telegram *telegramcontroller.Controller
@@ -106,14 +119,19 @@ func New(telegramRoutes, dockerMode bool) (*Service, error) {
 	}
 
 	return &Service{
-		agentNode:      cfg.AgentNode,
-		agents:         agents,
-		auth:           authcontroller.New(authusecase.New(sessionRepository)),
-		authenticate:   middlewares.AuthMiddleware(sessionRepository),
-		backup:         backupcontroller.New(backupusecase.New(repository.NewBackupRepository(), ocservGroupUC, ocservUserUC, accountStore)),
-		dashboard:      dashboardcontroller.New(dashboardUC),
-		occtl:          occtlcontroller.New(occtlUC),
-		groups:         groupcontroller.New(ocservGroupUC),
+		agentNode:    cfg.AgentNode,
+		agents:       agents,
+		auth:         authcontroller.New(authusecase.New(sessionRepository)),
+		authenticate: middlewares.AuthMiddleware(sessionRepository),
+		backup:       backupcontroller.New(backupusecase.New(repository.NewBackupRepository(), ocservGroupUC, ocservUserUC, accountStore)),
+		dashboard:    dashboardcontroller.New(dashboardUC),
+		occtl:        occtlcontroller.New(occtlUC),
+		groups:       groupcontroller.New(ocservGroupUC),
+		gateway:      gatewaycontroller.New(gatewayUC),
+
+		gatewayAuthenticate: middlewares.GatewayTokenMiddleware(
+			os.Getenv("GATEWAY_API_TOKEN"),
+		),
 		users:          usercontroller.New(ocservUserUC),
 		reports:        reportcontroller.New(reportUC),
 		serviceControl: servicecontrolcontroller.New(servicecontrolusecase.New(runtimeService)),

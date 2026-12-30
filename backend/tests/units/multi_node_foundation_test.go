@@ -325,6 +325,7 @@ func TestAgentModeRoutesAreConditional(t *testing.T) {
 			require.False(t, paths["GET /agent/settings/token"])
 			require.Equal(t, test.wantMasterAgents, paths["GET /ocserv/agents"])
 			for _, route := range []string{
+				"POST /gateway/users",
 				"GET /systemd/status",
 				"POST /systemd/restart",
 				"POST /systemd/enable",
